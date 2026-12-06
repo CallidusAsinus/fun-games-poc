@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a family games night, warm and playful, with a workbench edge for the rule changes.
+   IDEA: a felt card table with a wooden shelf of game cartridges above it.
+   PICTURE: the live game itself, large on the felt; seats sit round it like place cards.
+   COLOUR and TYPE: deep table green, walnut shelf, disc red and yellow accents; Fredoka titles, Nunito text.
+   LAYOUT: shelf strip, then table (game) left and the Claude workbench right; stacks under 900px. */
+:root{color-scheme:light dark;--felt:light-dark(#145550,#0f3d3e);--felt2:light-dark(#0f4844,#0b2f30);--wood:light-dark(#8a5a3b,#5e3b25);--wood2:light-dark(#a36e4a,#734a2f);
+--paper:light-dark(#f6efe2,#1c2526);--ink:light-dark(#1d2423,#ece6da);--mute:light-dark(#5d625f,#a8aca6);--red:#e2483d;--yel:#f5c242;--line:light-dark(#d9cfbd,#33403f);--bg:light-dark(#efe7d8,#121918)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;color:inherit}
+.btn{border:0;border-radius:12px;background:var(--wood);color:#fff7ea;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--wood2)}.btn:disabled{opacity:.45;cursor:default}
+.btn.small{min-height:38px;padding:6px 12px;font-size:14px}.btn.on{background:#2f7a6f}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.link{background:none;border:0;color:#2f7a6f;font-weight:700;cursor:pointer;padding:6px 0;text-decoration:underline}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:18px max(4vw,16px) 10px}
+header h1{font-size:clamp(30px,4vw,42px)}header p{margin:0;color:var(--mute);font-size:14px}
+.shelf{background:linear-gradient(var(--wood2),var(--wood));padding:12px max(4vw,16px) 16px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+#shelf-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px}
+.cart{flex:none;text-align:left;border:0;border-radius:10px 10px 4px 4px;background:#f6efe2;color:#1d2423;padding:10px 14px 9px;min-width:150px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25);border-top:6px solid #2f7a6f}
+.cart:nth-child(3n+2){border-top-color:var(--red)}.cart:nth-child(3n){border-top-color:var(--yel)}
+.cart b{display:block;font-family:Fredoka,sans-serif;font-weight:600;font-size:17px}.cart small{color:#5d625f;font-size:13px}
+.cart.now{transform:translateY(-4px);box-shadow:0 8px 0 rgba(0,0,0,.25)}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;padding:22px max(4vw,16px) 40px;max-width:1320px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.table{background:radial-gradient(ellipse at 50% 35%,var(--felt),var(--felt2));border-radius:28px;padding:18px clamp(12px,3vw,28px) 22px;color:#f3efe6;position:relative;box-shadow:inset 0 0 0 10px var(--wood),0 10px 30px rgba(0,0,0,.25)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:6px 4px 12px}
+#turn{font-family:Fredoka,sans-serif;font-size:20px;min-height:28px}
+.bar .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar label{font-size:14px;display:flex;gap:6px;align-items:center}
+.bar .btn.ghost{color:#f3efe6;border-color:rgba(255,255,255,.3)}
+#stage{min-height:300px;display:grid;place-items:center}
+.waiting{opacity:.8}
+#text{background:#0b2526;color:#bfe8d8;border-radius:12px;padding:12px;font:13px/1.25 ui-monospace,Menlo,monospace;overflow-x:auto;margin:12px 0 0}
+#seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.seat{display:flex;gap:10px;align-items:center;text-align:left;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 12px;min-height:52px;cursor:pointer;color:#f3efe6}
+.seat:disabled{cursor:default}.seat b{display:block}.seat small{opacity:.85;font-size:13px}
+.seat.k-open{border-style:dashed}.seat.k-guest{border-color:var(--yel)}
+.seat-dot{width:18px;height:18px;border-radius:50%;flex:none;background:var(--red)}.seat-dot.c1{background:var(--yel)}.seat-dot.c2{background:#5ec8ff}.seat-dot.c3{background:#7ee081}
+.g4{display:grid;gap:12px;justify-items:center;width:100%}
+.g4-board{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1vw,8px);background:#1f5fbf;padding:clamp(6px,1.4vw,12px);border-radius:16px;width:min(100%,460px);box-shadow:0 8px 0 #163f80}
+.g4-board.up{box-shadow:0 -8px 0 #163f80}
+.cell{aspect-ratio:1;border:0;padding:0;background:transparent;border-radius:50%;cursor:default}
+.cell.live{cursor:pointer}.cell.live:hover .disc:not(.red):not(.yel){background:#cfe0f7}
+.disc{display:block;width:100%;height:100%;border-radius:50%;background:#e9f1fb;box-shadow:inset 0 3px 6px rgba(0,0,0,.25)}
+.disc.red{background:radial-gradient(circle at 35% 30%,#ff8a7f,var(--red));box-shadow:inset 0 -3px 0 #a52a21}
+.disc.yel{background:radial-gradient(circle at 35% 30%,#ffe39a,var(--yel));box-shadow:inset 0 -3px 0 #b88a1d}
+.disc.last{outline:3px solid #fff;outline-offset:-3px}
+.g4-buttons{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:38px}
+.grid-game{display:grid;gap:10px;justify-items:center;width:100%}.grid-game canvas{max-width:100%;border-radius:10px;touch-action:none}
+.hint{margin:0;font-size:13px;opacity:.8}
+#over,#loading,#question{position:absolute;left:50%;transform:translateX(-50%);top:90px;background:var(--paper);color:var(--ink);border-radius:18px;padding:18px 22px;box-shadow:0 14px 40px rgba(0,0,0,.35);text-align:center;width:min(92%,380px);z-index:2}
+#over h3,#loading h3,#question h3{font-size:24px;margin-bottom:10px}
+#q-opts{display:flex;flex-direction:column;gap:8px}
+#loading-sub{color:var(--mute);font-size:13px;margin:6px 0 0}
+.spin{width:28px;height:28px;margin:0 auto 10px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--red);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+[hidden]{display:none!important}
+aside{display:grid;gap:16px;align-content:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.card h2{font-size:22px;margin-bottom:6px}.card p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text]{font:inherit;font-size:16px;flex:1 1 180px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
+#feed{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:260px;overflow-y:auto}
+#feed li{font-size:14px;padding:8px 10px;border-radius:10px;background:var(--bg)}#feed b{color:#2f7a6f;margin-right:4px}
+#gate{list-style:none;margin:8px 0 0;padding:0;font-size:14px;display:grid;gap:4px}
+#gate li{padding-left:22px;position:relative}#gate li::before{position:absolute;left:0;font-weight:700}
+#gate .ok::before{content:"✓";color:#2f7a6f}#gate .bad::before{content:"✗";color:var(--red)}#gate .skip{color:var(--mute)}#gate .skip::before{content:"–"}
+#gate .gate-head{padding:0;font-weight:700}#gate .gate-head::before{content:none}
+#versions{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#versions li{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px;padding:6px 10px;border-radius:10px;background:var(--bg)}
+#versions li.now{outline:2px solid #2f7a6f}#versions small{color:#2f7a6f;font-weight:700;white-space:nowrap}
+#parent{font-size:13px;color:var(--mute);margin:0 0 6px}
+#host-box{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-top:10px}
+#qr{background:#f6efe2;padding:6px;border-radius:10px;line-height:0}#qr img,#qr canvas{width:132px;height:132px}
+#join-code{font-family:Fredoka,sans-serif;font-size:30px;letter-spacing:.08em}
+#join-link{font-size:12px;overflow-wrap:anywhere;color:var(--mute)}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+pre#contract{font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);padding:10px;border-radius:10px;overflow-x:auto;white-space:pre-wrap}
+.note{font-size:13px;color:var(--mute)}
+body.guest .host-only{display:none}
+footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1320px;margin:0 auto}
+</style>
+</head>
+<body>
+<header><h1>One Table</h1><p>A throwaway prototype of RFC-1 “Cartridges at the Table”: one shell, any cartridge, seats for people and Claude.</p></header>
+<section class="shelf" aria-label="Shelf"><div id="shelf-list"></div></section>
+<main>
+  <section class="table" aria-label="Table">
+    <div class="bar"><div id="turn" aria-live="polite"></div>
+      <div class="tools host-only"><label><input type="checkbox" id="textview"> Text view</label><button class="btn small ghost" id="pause">Pause</button></div></div>
+    <div id="stage"></div>
+    <pre id="text" hidden></pre>
+    <div id="seats"></div>
+    <div id="over" hidden><h3 id="over-text"></h3><button class="btn host-only" id="again">Play again</button></div>
+    <div id="loading" hidden><div class="spin"></div><h3 id="loading-text"></h3><p id="loading-sub"></p></div>
+    <div id="question" hidden><h3 id="q-text"></h3><div id="q-opts"></div></div>
+  </section>
+  <aside>
+    <div class="card host-only">
+      <h2>Change the rules mid-game</h2>
+      <p id="change-note">Checking whether Claude can be asked from here…</p>
+      <form id="change" class="row"><input type="text" id="change-text" placeholder="e.g. walls wrap around, or add a bomb disc" disabled><button class="btn" id="change-go" disabled>Ask Claude</button></form>
+      <div class="row" style="margin-top:10px"><button class="btn ghost" id="flip" hidden>Scripted: gravity flips, once per player</button></div>
+      <ul id="gate"></ul>
+    </div>
+    <div class="card"><h2>At the table</h2><ul id="feed" aria-live="polite"></ul></div>
+    <div class="card host-only">
+      <h2>Invite people</h2>
+      <p>Tap a seat on the table for pass and play on this device, or host for everyone's phones.</p>
+      <button class="btn" id="host">Host a table</button><p class="note" id="host-note"></p>
+      <div id="host-box" hidden><div id="qr"></div><div><div id="join-code"></div><div id="join-link"></div><button class="link" id="copy-link">Copy join link</button></div></div>
+    </div>
+    <details class="card" id="join-box"><summary>Join a table</summary>
+      <form id="join" class="row" style="margin-top:8px"><input type="text" id="nick" placeholder="Your name" maxlength="20"><input type="text" id="join-code-in" placeholder="Code" maxlength="4"><button class="btn">Join</button></form></details>
+    <div class="card host-only">
+      <h2>Versions</h2><p id="parent"></p>
+      <ul id="versions"></ul>
+      <form id="fork" class="row" style="margin-top:10px"><input type="text" id="fork-name" placeholder="Name your house rules, e.g. Maya's rules"><button class="btn ghost">Save as house rules</button></form>
+      <div class="row" style="margin-top:10px"><button class="btn ghost" id="replay">Check the replay</button><button class="btn ghost" id="share">Share a playable copy</button></div>
+      <p class="note" id="log-count"></p>
+    </div>
+    <details class="card host-only"><summary>Agents: read contract.json</summary><pre id="contract"></pre></details>
+  </aside>
+</main>
+<footer>Throwaway code: it proves the shape of RFC-1 and will be discarded. Shelf and versions are kept in this browser only.</footer>
+<script id="shelf" type="application/json">{"build":"bmxbudqj0","url":"https://callidusasinus.github.io/one-table-test/","pieces":{"grid":"// Piece: grid movement. Used by Snake and by Light Cycles (forked from Snake).\nconst D = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };\nconst OPP = { U: 'D', D: 'U', L: 'R', R: 'L' };\nreturn {\n  dirs: Object.keys(D),\n  opposite: (d) => OPP[d],\n  move([x, y], d, w, h, wrap) {\n    let nx = x + D[d][0], ny = y + D[d][1];\n    if (wrap) { nx = (nx + w) % w; ny = (ny + h) % h; }\n    return [nx, ny];\n  },\n  inside: ([x, y], w, h) => x >= 0 && y >= 0 && x \u003c w && y \u003c h,\n  key: ([x, y]) => x + ',' + y,\n  freeCell(w, h, taken, int) {\n    for (let tries = 0; tries \u003c 500; tries++) {\n      const c = [int(w), int(h)];\n      if (!taken.has(c[0] + ',' + c[1])) return c;\n    }\n    return null;\n  },\n};\n"},"cartridges":[{"id":"gravity-four","name":"Gravity Four","parent":null,"pieces":[],"manifest":{"name":"Gravity Four","clock":"turn","seats":[2,2],"parent":null,"pieces":[],"contract":{"observe":"grid (6 rows of 7: null, 0 red, 1 yellow), turn, you, winner, draw, buttons","actions":"{col: 0-6} on your turn; cards appear in buttons"}},"rules":"// Gravity Four: drop discs into a grid, four in a row wins. Version 1.\nconst W = 7, H = 6;\nconst LINES = [[1, 0], [0, 1], [1, 1], [1, -1]];\nfunction winnerOf(g) {\n  for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n    const v = g[y][x]; if (v === null) continue;\n    for (const [dx, dy] of LINES) {\n      let k = 1;\n      while (k \u003c 4) { const nx = x + dx * k, ny = y + dy * k; if (nx \u003c 0 || ny \u003c 0 || nx >= W || ny >= H || g[ny][nx] !== v) break; k++; }\n      if (k === 4) return v;\n    }\n  }\n  return null;\n}\nreturn {\n  meta: { name: 'Gravity Four', clock: 'turn', seats: { min: 2, max: 2 }, seatNames: ['Red', 'Yellow'] },\n  setup(seed, seats) {\n    return { grid: Array.from({ length: H }, () => Array(W).fill(null)), turn: 0, moves: 0, winner: null, draw: false, last: null };\n  },\n  legal(s, seat) {\n    if (s.winner !== null || s.draw || seat !== s.turn) return [];\n    const out = [];\n    for (let x = 0; x \u003c W; x++) if (s.grid[0][x] === null) out.push({ col: x });\n    return out;\n  },\n  step(s, inputs) {\n    for (const { seat, input } of inputs) {\n      if (seat !== s.turn || s.winner !== null) continue;\n      const x = input.col;\n      let y = H - 1; while (y >= 0 && s.grid[y][x] !== null) y--;\n      if (y \u003c 0) continue;\n      s.grid[y][x] = seat; s.moves++; s.last = [x, y];\n      s.winner = winnerOf(s.grid);\n      if (s.winner === null && s.moves === W * H) s.draw = true;\n      s.turn = 1 - s.turn;\n    }\n    return s;\n  },\n  observe(s, seat) {\n    return { grid: s.grid, turn: s.turn, you: seat, winner: s.winner, draw: s.draw, last: s.last, buttons: [] };\n  },\n  isOver(s) {\n    if (s.winner !== null) return { winner: s.winner, text: ['Red', 'Yellow'][s.winner] + ' wins' };\n    if (s.draw) return { winner: null, text: 'A draw' };\n    return null;\n  },\n  invariants(s) {\n    const bad = [];\n    let r = 0, y2 = 0;\n    for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n      const v = s.grid[y][x];\n      if (v === 0) r++; if (v === 1) y2++;\n      if (v !== null && y \u003c H - 1 && s.grid[y + 1][x] === null) bad.push('a disc is floating in column ' + (x + 1));\n    }\n    if (Math.abs(r - y2) > 1) bad.push('disc counts are off');\n    if (s.winner !== null && winnerOf(s.grid) === null) bad.push('a winner was named without four in a row');\n    return bad;\n  },\n};\n","view":"// Gravity Four web view. Reads observations, sends inputs. Knows nothing about rules.\nconst W = 7, H = 6;\nlet root, api;\nreturn {\n  mount(el, a) {\n    root = el; api = a;\n    el.innerHTML = '\u003cdiv class=\"g4\">\u003cdiv class=\"g4-board\">\u003c/div>\u003cdiv class=\"g4-buttons\">\u003c/div>\u003c/div>';\n    el.querySelector('.g4-board').addEventListener('click', (e) => {\n      const c = e.target.closest('[data-col]'); if (c) api.send({ col: +c.dataset.col });\n    });\n    el.querySelector('.g4-buttons').addEventListener('click', (e) => {\n      const b = e.target.closest('[data-i]'); if (b) api.send(JSON.parse(decodeURIComponent(b.dataset.i)));\n    });\n  },\n  render(o, info) {\n    const board = root.querySelector('.g4-board');\n    board.classList.toggle('up', o.gravity === -1);\n    let h = '';\n    for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n      const v = o.grid[y][x], last = o.last && o.last[0] === x && o.last[1] === y;\n      h += '\u003cbutton class=\"cell' + (info.canAct ? ' live' : '') + '\" data-col=\"' + x + '\" aria-label=\"Column ' + (x + 1) + '\">\u003ci class=\"disc ' + (v === 0 ? 'red' : v === 1 ? 'yel' : '') + (last ? ' last' : '') + '\">\u003c/i>\u003c/button>';\n    }\n    board.innerHTML = h;\n    root.querySelector('.g4-buttons').innerHTML = (o.gravity === -1 ? '\u003cspan class=\"hint\">Gravity is flipped: discs fall up\u003c/span>' : '') + (o.buttons || []).map((b) =>\n      '\u003cbutton class=\"btn small\" ' + (b.enabled && info.canAct ? '' : 'disabled') + ' data-i=\"' + encodeURIComponent(JSON.stringify(b.input)) + '\">' + b.label.replace(/\u003c/g, '&lt;') + '\u003c/button>').join('');\n  },\n  text(o) {\n    const rows = o.grid.map((r) => '|' + r.map((c) => (c === 0 ? 'R' : c === 1 ? 'Y' : '.')).join(' ') + '|');\n    return rows.join('\\n') + '\\n 1 2 3 4 5 6 7' + (o.gravity === -1 ? '\\n(gravity is flipped: discs fall up)' : '');\n  },\n};\n","bots":null,"changes":{"gravity-flips-first-try":"// Gravity Four with the \"gravity flips\" card: once per player, on your turn,\n// flip gravity instead of dropping. Every disc falls the other way.\nconst W = 7, H = 6;\nconst TIE_GOES_TO = 'flipper'; // Kyle's answer: 'flipper', 'other' or 'draw'\nconst LINES = [[1, 0], [0, 1], [1, 1], [1, -1]];\nfunction winners(g) {\n  const found = new Set();\n  for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n    const v = g[y][x]; if (v === null) continue;\n    for (const [dx, dy] of LINES) {\n      let k = 1;\n      while (k \u003c 4) { const nx = x + dx * k, ny = y + dy * k; if (nx \u003c 0 || ny \u003c 0 || nx >= W || ny >= H || g[ny][nx] !== v) break; k++; }\n      if (k === 4) found.add(v);\n    }\n  }\n  return [...found];\n}\nfunction settle(g, gravity) {\n  for (let x = 0; x \u003c W; x++) {\n    const discs = []; for (let y = 0; y \u003c H; y++) if (g[y][x] !== null) discs.push(g[y][x]);\n    for (let y = 0; y \u003c H; y++) g[y][x] = null;\n    if (gravity > 0) discs.forEach((d, i) => { g[H - discs.length + i][x] = d; });\n    else discs.forEach((d, i) => { g[i][x] = d; });\n  }\n}\nreturn {\n  meta: { name: 'Gravity Four', clock: 'turn', seats: { min: 2, max: 2 }, seatNames: ['Red', 'Yellow'] },\n  setup(seed, seats) {\n    return { grid: Array.from({ length: H }, () => Array(W).fill(null)), turn: 0, moves: 0, winner: null, draw: false, last: null, gravity: 1, flipsUsed: [false, false] };\n  },\n  migrate(s) {\n    if (s.gravity === undefined) s.gravity = 1;\n    if (!s.flipsUsed) s.flipsUsed = [false, false];\n    return s;\n  },\n  legal(s, seat) {\n    if (s.winner !== null || s.draw || seat !== s.turn) return [];\n    const entry = s.gravity > 0 ? 0 : H - 1, out = [];\n    for (let x = 0; x \u003c W; x++) if (s.grid[entry][x] === null) out.push({ col: x });\n    if (!s.flipsUsed[seat]) out.push({ card: 'flip' });\n    return out;\n  },\n  step(s, inputs) {\n    for (const { seat, input } of inputs) {\n      if (seat !== s.turn || s.winner !== null) continue;\n      if (input.card === 'flip') {\n        if (s.flipsUsed[seat]) continue;\n        s.flipsUsed[seat] = true; s.gravity = -s.gravity; s.last = null; // (forgot to let the discs fall)\n      } else {\n        const x = input.col, dir = s.gravity;\n        let y = dir > 0 ? H - 1 : 0;\n        while (y >= 0 && y \u003c H && s.grid[y][x] !== null) y -= dir;\n        if (y \u003c 0 || y >= H) continue;\n        s.grid[y][x] = seat; s.moves++; s.last = [x, y];\n      }\n      const w = winners(s.grid);\n      if (w.length === 1) s.winner = w[0];\n      if (w.length === 2) s.winner = TIE_GOES_TO === 'flipper' ? seat : TIE_GOES_TO === 'other' ? 1 - seat : null, s.draw = s.winner === null;\n      if (s.winner === null && !s.draw && s.grid.every((row) => row.every((c) => c !== null))) s.draw = true;\n      s.turn = 1 - s.turn;\n    }\n    return s;\n  },\n  observe(s, seat) {\n    const buttons = [];\n    if (!s.flipsUsed[seat]) buttons.push({ label: 'Flip gravity (once)', input: { card: 'flip' }, enabled: s.turn === seat && s.winner === null && !s.draw });\n    return { grid: s.grid, turn: s.turn, you: seat, winner: s.winner, draw: s.draw, last: s.last, gravity: s.gravity, buttons };\n  },\n  isOver(s) {\n    if (s.winner !== null) return { winner: s.winner, text: ['Red', 'Yellow'][s.winner] + ' wins' };\n    if (s.draw) return { winner: null, text: 'A draw' };\n    return null;\n  },\n  invariants(s) {\n    const bad = [];\n    for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n      const v = s.grid[y][x], below = y + s.gravity;\n      if (v !== null && below >= 0 && below \u003c H && s.grid[below][x] === null) bad.push('a disc is floating in column ' + (x + 1));\n    }\n    if (s.winner !== null && !winners(s.grid).includes(s.winner)) bad.push('a winner was named without four in a row');\n    return bad;\n  },\n};\n","gravity-flips":"// Gravity Four with the \"gravity flips\" card: once per player, on your turn,\n// flip gravity instead of dropping. Every disc falls the other way.\nconst W = 7, H = 6;\nconst TIE_GOES_TO = '__TIE__'; // Kyle's answer: 'flipper', 'other' or 'draw'\nconst LINES = [[1, 0], [0, 1], [1, 1], [1, -1]];\nfunction winners(g) {\n  const found = new Set();\n  for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n    const v = g[y][x]; if (v === null) continue;\n    for (const [dx, dy] of LINES) {\n      let k = 1;\n      while (k \u003c 4) { const nx = x + dx * k, ny = y + dy * k; if (nx \u003c 0 || ny \u003c 0 || nx >= W || ny >= H || g[ny][nx] !== v) break; k++; }\n      if (k === 4) found.add(v);\n    }\n  }\n  return [...found];\n}\nfunction settle(g, gravity) {\n  for (let x = 0; x \u003c W; x++) {\n    const discs = []; for (let y = 0; y \u003c H; y++) if (g[y][x] !== null) discs.push(g[y][x]);\n    for (let y = 0; y \u003c H; y++) g[y][x] = null;\n    if (gravity > 0) discs.forEach((d, i) => { g[H - discs.length + i][x] = d; });\n    else discs.forEach((d, i) => { g[i][x] = d; });\n  }\n}\nreturn {\n  meta: { name: 'Gravity Four', clock: 'turn', seats: { min: 2, max: 2 }, seatNames: ['Red', 'Yellow'] },\n  setup(seed, seats) {\n    return { grid: Array.from({ length: H }, () => Array(W).fill(null)), turn: 0, moves: 0, winner: null, draw: false, last: null, gravity: 1, flipsUsed: [false, false] };\n  },\n  migrate(s) {\n    if (s.gravity === undefined) s.gravity = 1;\n    if (!s.flipsUsed) s.flipsUsed = [false, false];\n    return s;\n  },\n  legal(s, seat) {\n    if (s.winner !== null || s.draw || seat !== s.turn) return [];\n    const entry = s.gravity > 0 ? 0 : H - 1, out = [];\n    for (let x = 0; x \u003c W; x++) if (s.grid[entry][x] === null) out.push({ col: x });\n    if (!s.flipsUsed[seat]) out.push({ card: 'flip' });\n    return out;\n  },\n  step(s, inputs) {\n    for (const { seat, input } of inputs) {\n      if (seat !== s.turn || s.winner !== null) continue;\n      if (input.card === 'flip') {\n        if (s.flipsUsed[seat]) continue;\n        s.flipsUsed[seat] = true; s.gravity = -s.gravity; settle(s.grid, s.gravity); s.last = null;\n      } else {\n        const x = input.col, dir = s.gravity;\n        let y = dir > 0 ? H - 1 : 0;\n        while (y >= 0 && y \u003c H && s.grid[y][x] !== null) y -= dir;\n        if (y \u003c 0 || y >= H) continue;\n        s.grid[y][x] = seat; s.moves++; s.last = [x, y];\n      }\n      const w = winners(s.grid);\n      if (w.length === 1) s.winner = w[0];\n      if (w.length === 2) s.winner = TIE_GOES_TO === 'flipper' ? seat : TIE_GOES_TO === 'other' ? 1 - seat : null, s.draw = s.winner === null;\n      if (s.winner === null && !s.draw && s.grid.every((row) => row.every((c) => c !== null))) s.draw = true;\n      s.turn = 1 - s.turn;\n    }\n    return s;\n  },\n  observe(s, seat) {\n    const buttons = [];\n    if (!s.flipsUsed[seat]) buttons.push({ label: 'Flip gravity (once)', input: { card: 'flip' }, enabled: s.turn === seat && s.winner === null && !s.draw });\n    return { grid: s.grid, turn: s.turn, you: seat, winner: s.winner, draw: s.draw, last: s.last, gravity: s.gravity, buttons };\n  },\n  isOver(s) {\n    if (s.winner !== null) return { winner: s.winner, text: ['Red', 'Yellow'][s.winner] + ' wins' };\n    if (s.draw) return { winner: null, text: 'A draw' };\n    return null;\n  },\n  invariants(s) {\n    const bad = [];\n    for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n      const v = s.grid[y][x], below = y + s.gravity;\n      if (v !== null && below >= 0 && below \u003c H && s.grid[below][x] === null) bad.push('a disc is floating in column ' + (x + 1));\n    }\n    if (s.winner !== null && !winners(s.grid).includes(s.winner)) bad.push('a winner was named without four in a row');\n    return bad;\n  },\n};\n"}},{"id":"snake","name":"Snake","parent":null,"pieces":["grid"],"manifest":{"name":"Snake","clock":"tick","tickHz":8,"seats":[1,1],"parent":null,"pieces":["grid"],"contract":{"observe":"w, h, snakes (list of [x,y] cells, head first), food [x,y], score, alive, wrap","actions":"{dir: U|D|L|R}; host only: {card: wrap|flee}"}},"rules":"// Snake: eat, grow, don't bite yourself. Tick-based. Cards: walls wrap, food flees.\nconst g = pieces.grid;\nconst W = 20, H = 16;\nreturn {\n  meta: { name: 'Snake', clock: 'tick', tickHz: 8, seats: { min: 1, max: 1 }, seatNames: ['Snake'] },\n  setup(seed, seats) {\n    return { snake: [[5, 8], [4, 8], [3, 8]], dir: 'R', food: [12, 8], score: 0, alive: true, cards: { wrap: false, flee: false } };\n  },\n  legal(s, seat) {\n    if (!s.alive) return [];\n    return g.dirs.filter((d) => d !== g.opposite(s.dir)).map((d) => ({ dir: d })).concat([{ card: 'wrap' }, { card: 'flee' }]);\n  },\n  step(s, inputs, ctx) {\n    for (const { input } of inputs) {\n      if (!input) continue;\n      if (input.card && input.card in s.cards) s.cards[input.card] = !s.cards[input.card];\n      else if (input.dir && g.dirs.includes(input.dir) && input.dir !== g.opposite(s.dir)) s.dir = input.dir;\n    }\n    if (!s.alive) return s;\n    const head = g.move(s.snake[0], s.dir, W, H, s.cards.wrap);\n    const body = new Set(s.snake.slice(0, -1).map(g.key));\n    if (!g.inside(head, W, H) || body.has(g.key(head))) { s.alive = false; return s; }\n    s.snake.unshift(head);\n    if (head[0] === s.food[0] && head[1] === s.food[1]) {\n      s.score++;\n      s.food = g.freeCell(W, H, new Set(s.snake.map(g.key)), ctx.int) || s.food;\n    } else s.snake.pop();\n    if (s.cards.flee && ctx.tick % 3 === 0) {\n      const away = g.dirs.map((d) => g.move(s.food, d, W, H, false)).filter((c) => g.inside(c, W, H) && !s.snake.some((p) => p[0] === c[0] && p[1] === c[1]));\n      away.sort((a, b) => (Math.abs(b[0] - head[0]) + Math.abs(b[1] - head[1])) - (Math.abs(a[0] - head[0]) + Math.abs(a[1] - head[1])));\n      if (away.length) s.food = away[0];\n    }\n    return s;\n  },\n  observe(s, seat) {\n    return { w: W, h: H, snakes: [s.snake], food: s.food, score: s.score, alive: s.alive, wrap: s.cards.wrap, dir: s.dir, dpad: true,\n      buttons: [{ label: 'Walls wrap', input: { card: 'wrap' }, on: s.cards.wrap }, { label: 'Food flees', input: { card: 'flee' }, on: s.cards.flee }] };\n  },\n  isOver(s) { return s.alive ? null : { winner: null, text: 'Game over: ' + s.score + ' eaten' }; },\n  invariants(s) {\n    const bad = [];\n    if (new Set(s.snake.map(g.key)).size !== s.snake.length && s.alive) bad.push('the snake overlaps itself while alive');\n    if (s.snake.length !== 3 + s.score) bad.push('the snake length does not match the score');\n    if (!g.dirs.includes(s.dir)) bad.push('the snake is heading in an unknown direction');\n    if (!s.cards || typeof s.cards.wrap !== 'boolean' || typeof s.cards.flee !== 'boolean') bad.push('the cards are missing');\n    return bad;\n  },\n  migrate(old) {\n    const s = JSON.parse(JSON.stringify(old));\n    if (!s.cards) s.cards = { wrap: false, flee: false };\n    if (typeof s.cards.wrap !== 'boolean') s.cards.wrap = false;\n    if (typeof s.cards.flee !== 'boolean') s.cards.flee = false;\n    return s;\n  },\n};\n","view":"// Grid view shared by Snake and Light Cycles. Canvas, card buttons, and an on-screen arrow pad.\nconst COLORS = ['#7ee081', '#5ec8ff', '#ff7a59', '#f5c242'];\nlet root, api, cv, pad, lastInfo = { canAct: true };\nreturn {\n  mount(el, a) {\n    root = el; api = a;\n    el.innerHTML = '\u003cdiv class=\"grid-game\">\u003ccanvas style=\"touch-action:none\">\u003c/canvas>' +\n      '\u003cdiv class=\"g4-dpad\" style=\"display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:6px;justify-content:center;margin:10px auto;user-select:none;-webkit-user-select:none;touch-action:none\">' +\n      '\u003cspan>\u003c/span>\u003cbutton class=\"btn\" data-d=\"U\" aria-label=\"Up\" style=\"font-size:26px\">▲\u003c/button>\u003cspan>\u003c/span>' +\n      '\u003cbutton class=\"btn\" data-d=\"L\" aria-label=\"Left\" style=\"font-size:26px\">◀\u003c/button>\u003cspan>\u003c/span>\u003cbutton class=\"btn\" data-d=\"R\" aria-label=\"Right\" style=\"font-size:26px\">▶\u003c/button>' +\n      '\u003cspan>\u003c/span>\u003cbutton class=\"btn\" data-d=\"D\" aria-label=\"Down\" style=\"font-size:26px\">▼\u003c/button>\u003cspan>\u003c/span>' +\n      '\u003c/div>\u003cdiv class=\"g4-buttons\">\u003c/div>\u003cp class=\"hint\">Arrow keys, swipe, or tap the arrows. Seat 2 uses W A S D.\u003c/p>\u003c/div>';\n    cv = el.querySelector('canvas');\n    pad = el.querySelector('.g4-dpad');\n    pad.addEventListener('pointerdown', (e) => {\n      const b = e.target.closest('[data-d]');\n      if (!b || b.disabled) return;\n      e.preventDefault();\n      api.send({ dir: b.dataset.d });\n    });\n    pad.addEventListener('contextmenu', (e) => e.preventDefault());\n    el.querySelector('.g4-buttons').addEventListener('click', (e) => {\n      const b = e.target.closest('[data-i]'); if (b) api.send(JSON.parse(decodeURIComponent(b.dataset.i)));\n    });\n    let sx = 0, sy = 0;\n    cv.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });\n    cv.addEventListener('touchend', (e) => {\n      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;\n      if (Math.max(Math.abs(dx), Math.abs(dy)) > 20) api.send({ dir: Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U') });\n    });\n  },\n  keys: { ArrowUp: [0, 'U'], ArrowDown: [0, 'D'], ArrowLeft: [0, 'L'], ArrowRight: [0, 'R'], w: [1, 'U'], s: [1, 'D'], a: [1, 'L'], d: [1, 'R'] },\n  render(o, info) {\n    lastInfo = info || lastInfo;\n    const box = cv.parentElement.clientWidth, cell = Math.max(8, Math.floor(Math.min(box, 640) / o.w));\n    cv.width = o.w * cell; cv.height = o.h * cell;\n    const c = cv.getContext('2d');\n    c.fillStyle = '#0b2526'; c.fillRect(0, 0, cv.width, cv.height);\n    c.strokeStyle = o.wrap ? '#2f7a6f' : '#e8d3a8'; c.lineWidth = o.wrap ? 1 : 3; c.setLineDash(o.wrap ? [4, 4] : []);\n    c.strokeRect(1, 1, cv.width - 2, cv.height - 2); c.setLineDash([]);\n    if (o.food) { c.fillStyle = '#ff5a4e'; c.beginPath(); c.arc((o.food[0] + 0.5) * cell, (o.food[1] + 0.5) * cell, cell * 0.38, 0, 7); c.fill(); }\n    o.snakes.forEach((sn, i) => {\n      c.fillStyle = COLORS[i % 4];\n      sn.forEach(([x, y], k) => { c.globalAlpha = k === 0 ? 1 : 0.8; c.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2); });\n    });\n    c.globalAlpha = 1;\n    const canAct = !lastInfo || lastInfo.canAct !== false;\n    const dead = o.alive === false;\n    pad.querySelectorAll('[data-d]').forEach((b) => {\n      b.disabled = !canAct || dead;\n      b.classList.toggle('on', o.dir === b.dataset.d);\n    });\n    root.querySelector('.g4-buttons').innerHTML = (o.buttons || []).map((b) =>\n      '\u003cbutton class=\"btn small' + (b.on ? ' on' : '') + '\" data-i=\"' + encodeURIComponent(JSON.stringify(b.input)) + '\"' + (info.isHost ? '' : ' disabled') + '>' + String(b.label).replace(/\u003c/g, '&lt;') + (b.on ? ': on' : '') + '\u003c/button>').join('');\n  },\n  text(o) {\n    const g = Array.from({ length: o.h }, () => Array(o.w).fill('.'));\n    if (o.food) g[o.food[1]][o.food[0]] = '*';\n    o.snakes.forEach((sn, i) => sn.forEach(([x, y], k) => { if (g[y]) g[y][x] = k === 0 ? '@' : 'oxzk'[i]; }));\n    return '+' + '-'.repeat(o.w) + '+\\n' + g.map((r) => '|' + r.join('') + '|').join('\\n') + '\\n+' + '-'.repeat(o.w) + '+';\n  },\n};\n","bots":{"greedy":"// Prebaked bot for grid games: head for the food, avoid walls and bodies.\nfunction bot(o, seat) {\n  const me = o.snakes[seat], head = me[0];\n  const busy = new Set(); o.snakes.forEach((s) => s.forEach(([x, y]) => busy.add(x + ',' + y)));\n  const D = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };\n  let best = null, bestScore = -1e9;\n  for (const d in D) {\n    let x = head[0] + D[d][0], y = head[1] + D[d][1];\n    if (o.wrap) { x = (x + o.w) % o.w; y = (y + o.h) % o.h; }\n    if (x \u003c 0 || y \u003c 0 || x >= o.w || y >= o.h || busy.has(x + ',' + y)) continue;\n    let room = 0; for (const e in D) { const a = x + D[e][0], b = y + D[e][1]; if (a >= 0 && b >= 0 && a \u003c o.w && b \u003c o.h && !busy.has(a + ',' + b)) room++; }\n    const f = o.food ? -(Math.abs(o.food[0] - x) + Math.abs(o.food[1] - y)) : 0;\n    const score = f + room * 3;\n    if (score > bestScore) { bestScore = score; best = d; }\n  }\n  return best ? { dir: best } : null;\n}\n"}},{"id":"light-cycles","name":"Light Cycles","parent":"snake","pieces":["grid"],"manifest":{"name":"Light Cycles","clock":"tick","tickHz":10,"seats":[2,2],"parent":"snake","pieces":["grid"],"view":"inherited from snake","contract":{"observe":"w, h, snakes (two trails, head first), wrap","actions":"{dir: U|D|L|R}; host only: {card: wrap}"}},"rules":"// Light Cycles: house rules forked from Snake. Two riders leave trails; touch a trail or wall and you're out.\n// Reuses the grid piece. Card: walls wrap.\nconst g = pieces.grid;\nconst W = 32, H = 22;\nreturn {\n  meta: { name: 'Light Cycles', clock: 'tick', tickHz: 10, seats: { min: 2, max: 2 }, seatNames: ['Blue', 'Orange'] },\n  setup(seed, seats) {\n    return { riders: [{ trail: [[6, 11]], dir: 'R', alive: true }, { trail: [[25, 11]], dir: 'L', alive: true }], cards: { wrap: false }, over: null };\n  },\n  legal(s, seat) {\n    if (s.over || !s.riders[seat].alive) return [];\n    return g.dirs.filter((d) => d !== g.opposite(s.riders[seat].dir)).map((d) => ({ dir: d })).concat([{ card: 'wrap' }]);\n  },\n  step(s, inputs) {\n    for (const { seat, input } of inputs) {\n      const r = s.riders[seat];\n      if (input.card === 'wrap') s.cards.wrap = !s.cards.wrap;\n      else if (input.dir && r && input.dir !== g.opposite(r.dir)) r.dir = input.dir;\n    }\n    if (s.over) return s;\n    const taken = new Set(); s.riders.forEach((r) => r.trail.forEach((c) => taken.add(g.key(c))));\n    const heads = s.riders.map((r) => g.move(r.trail[r.trail.length - 1], r.dir, W, H, s.cards.wrap));\n    s.riders.forEach((r, i) => {\n      if (!r.alive) return;\n      const h = heads[i];\n      if (!g.inside(h, W, H) || taken.has(g.key(h)) || (g.key(h) === g.key(heads[1 - i]))) r.alive = false;\n      else r.trail.push(h);\n    });\n    const alive = s.riders.map((r, i) => (r.alive ? i : -1)).filter((i) => i >= 0);\n    if (alive.length \u003c 2) s.over = { winner: alive.length === 1 ? alive[0] : null };\n    return s;\n  },\n  observe(s, seat) {\n    return { w: W, h: H, snakes: s.riders.map((r) => r.trail.slice().reverse()), food: null, wrap: s.cards.wrap,\n      buttons: [{ label: 'Walls wrap', input: { card: 'wrap' }, on: s.cards.wrap }] };\n  },\n  isOver(s) {\n    if (!s.over) return null;\n    return { winner: s.over.winner, text: s.over.winner === null ? 'Both crashed: a draw' : ['Blue', 'Orange'][s.over.winner] + ' wins' };\n  },\n  invariants(s) {\n    const all = []; s.riders.forEach((r) => r.trail.forEach((c) => all.push(g.key(c))));\n    return new Set(all).size === all.length ? [] : ['two trails share a cell'];\n  },\n};\n","view":"// Grid view shared by Snake and Light Cycles. Canvas plus card buttons.\nconst COLORS = ['#7ee081', '#5ec8ff', '#ff7a59', '#f5c242'];\nlet root, api, cv;\nreturn {\n  mount(el, a) {\n    root = el; api = a;\n    el.innerHTML = '\u003cdiv class=\"grid-game\">\u003ccanvas>\u003c/canvas>\u003cdiv class=\"g4-buttons\">\u003c/div>\u003cp class=\"hint\">Arrow keys or swipe. Seat 2 uses W A S D.\u003c/p>\u003c/div>';\n    cv = el.querySelector('canvas');\n    el.querySelector('.g4-buttons').addEventListener('click', (e) => {\n      const b = e.target.closest('[data-i]'); if (b) api.send(JSON.parse(decodeURIComponent(b.dataset.i)));\n    });\n    let sx = 0, sy = 0;\n    cv.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });\n    cv.addEventListener('touchend', (e) => {\n      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;\n      if (Math.max(Math.abs(dx), Math.abs(dy)) > 20) api.send({ dir: Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U') });\n    });\n  },\n  keys: { ArrowUp: [0, 'U'], ArrowDown: [0, 'D'], ArrowLeft: [0, 'L'], ArrowRight: [0, 'R'], w: [1, 'U'], s: [1, 'D'], a: [1, 'L'], d: [1, 'R'] },\n  render(o, info) {\n    const box = cv.parentElement.clientWidth, cell = Math.max(8, Math.floor(Math.min(box, 640) / o.w));\n    cv.width = o.w * cell; cv.height = o.h * cell;\n    const c = cv.getContext('2d');\n    c.fillStyle = '#0b2526'; c.fillRect(0, 0, cv.width, cv.height);\n    c.strokeStyle = o.wrap ? '#2f7a6f' : '#e8d3a8'; c.lineWidth = o.wrap ? 1 : 3; c.setLineDash(o.wrap ? [4, 4] : []);\n    c.strokeRect(1, 1, cv.width - 2, cv.height - 2); c.setLineDash([]);\n    if (o.food) { c.fillStyle = '#ff5a4e'; c.beginPath(); c.arc((o.food[0] + 0.5) * cell, (o.food[1] + 0.5) * cell, cell * 0.38, 0, 7); c.fill(); }\n    o.snakes.forEach((sn, i) => {\n      c.fillStyle = COLORS[i % 4];\n      sn.forEach(([x, y], k) => { c.globalAlpha = k === 0 ? 1 : 0.8; c.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2); });\n    });\n    c.globalAlpha = 1;\n    root.querySelector('.g4-buttons').innerHTML = (o.buttons || []).map((b) =>\n      '\u003cbutton class=\"btn small' + (b.on ? ' on' : '') + '\" data-i=\"' + encodeURIComponent(JSON.stringify(b.input)) + '\"' + (info.isHost ? '' : ' disabled') + '>' + String(b.label).replace(/\u003c/g, '&lt;') + (b.on ? ': on' : '') + '\u003c/button>').join('');\n  },\n  text(o) {\n    const g = Array.from({ length: o.h }, () => Array(o.w).fill('.'));\n    if (o.food) g[o.food[1]][o.food[0]] = '*';\n    o.snakes.forEach((sn, i) => sn.forEach(([x, y], k) => { if (g[y]) g[y][x] = k === 0 ? '@' : 'oxzk'[i]; }));\n    return '+' + '-'.repeat(o.w) + '+\\n' + g.map((r) => '|' + r.join('') + '|').join('\\n') + '\\n+' + '-'.repeat(o.w) + '+';\n  },\n};\n","bots":{"greedy":"// Prebaked bot for grid games: head for the food, avoid walls and bodies.\nfunction bot(o, seat) {\n  const me = o.snakes[seat], head = me[0];\n  const busy = new Set(); o.snakes.forEach((s) => s.forEach(([x, y]) => busy.add(x + ',' + y)));\n  const D = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };\n  let best = null, bestScore = -1e9;\n  for (const d in D) {\n    let x = head[0] + D[d][0], y = head[1] + D[d][1];\n    if (o.wrap) { x = (x + o.w) % o.w; y = (y + o.h) % o.h; }\n    if (x \u003c 0 || y \u003c 0 || x >= o.w || y >= o.h || busy.has(x + ',' + y)) continue;\n    let room = 0; for (const e in D) { const a = x + D[e][0], b = y + D[e][1]; if (a >= 0 && b >= 0 && a \u003c o.w && b \u003c o.h && !busy.has(a + ',' + b)) room++; }\n    const f = o.food ? -(Math.abs(o.food[0] - x) + Math.abs(o.food[1] - y)) : 0;\n    const score = f + room * 3;\n    if (score > bestScore) { bestScore = score; best = d; }\n  }\n  return best ? { dir: best } : null;\n}\n"}}]}</script>
+<script src="trystero.js"></script>
+<script>// Browser build only: the same room calls the shell uses inside claude.ai, over direct WebRTC
+// (Trystero, meeting through public Nostr relays). Used when the page runs outside claude.ai.
+window.P2PRoom = {
+  async join(name) {
+    const room = Trystero.joinRoom({ appId: 'one-table-poc-2026' }, name);
+    room.onError?.((e) => console.warn('p2p', e.code, e.message));
+    let me = 'me-' + Math.random().toString(36).slice(2, 8);
+    try { me = (await Promise.race([room.getSelf(), new Promise((r) => setTimeout(() => r(null), 3000))]))?.peerId || me; } catch (e) {}
+    const msgs = room.makeAction('tbl'), pres = room.makeAction('pres');
+    const subs = {}, peerFns = [], peers = new Map();
+    let mine = {};
+    const selfPeer = () => ({ peer: me, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: mine, updatedAt: Date.now() });
+    peers.set(me, selfPeer());
+    const fire = (joined, left, updated) => { const list = [...peers.values()]; peerFns.forEach((f) => f({ peers: list, joined, left, updated })); };
+    msgs.onMessage((d, ctx) => (subs[d.topic] || []).forEach((f) => f({ topic: d.topic, data: d.data, peer: ctx.peerId, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false })));
+    pres.onMessage((p, ctx) => {
+      const had = peers.has(ctx.peerId);
+      const peer = { peer: ctx.peerId, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: p || {}, updatedAt: Date.now() };
+      peers.set(ctx.peerId, peer); fire(had ? [] : [peer], [], had ? [peer] : []);
+    });
+    room.onPeerJoin(({ peerId }) => {
+      if (!peers.has(peerId)) { const p = { peer: peerId, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: {}, updatedAt: Date.now() }; peers.set(peerId, p); fire([p], [], []); }
+      pres.send(mine, { target: peerId }).catch(() => {});
+    });
+    room.onPeerLeave(({ peerId }) => { const p = peers.get(peerId); peers.delete(peerId); if (p) fire([], [p], []); });
+    setTimeout(() => fire([selfPeer()], [], []), 0);
+    return {
+      name,
+      emit: async (topic, data) => { (subs[topic] || []).forEach((f) => f({ topic, data, peer: me, isMe: true, sameTab: true })); await msgs.send({ topic, data }).catch(() => {}); },
+      on: (topic, fn) => { (subs[topic] ||= []).push(fn); return () => {}; },
+      presence: async (patch) => { mine = { ...mine, ...patch }; peers.set(me, selfPeer()); await pres.send(mine).catch(() => {}); },
+      peers: () => [...peers.values()],
+      onPeers: (fn) => { peerFns.push(fn); return () => {}; },
+      connected: () => true,
+      leave: () => room.leave(),
+    };
+  },
+};
+</script>
+<script>// One Table core: the cartridge contract, the check gate and a generic bot.
+// Runs in the browser shell and in node (tools/check.cjs). Throwaway prototype.
+const Core = (() => {
+  // Seeded randomness: ctx.rng is derived from (seed, tick), so rules stay pure.
+  function hash(a, b) {
+    let h = 2166136261 ^ a;
+    h = Math.imul(h ^ b, 16777619);
+    h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+    return h >>> 0;
+  }
+  function mulberry(s) {
+    return () => {
+      s |= 0; s = (s + 0x6d2b79f5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function ctx(seed, tick) {
+    const r = mulberry(hash(seed, tick));
+    return { tick, rng: r, int: (n) => Math.floor(r() * n) };
+  }
+
+  function compilePieces(srcs) {
+    const pieces = {};
+    for (const [name, src] of Object.entries(srcs)) pieces[name] = new Function('pieces', src)(pieces);
+    return pieces;
+  }
+  // A rules source is a function body that receives `pieces` and returns the rules object.
+  function compileRules(src, pieces) {
+    const r = new Function('pieces', src)(pieces);
+    for (const k of ['meta', 'setup', 'step', 'observe']) if (!r || !r[k]) throw new Error('rules are missing ' + k);
+    r.legal = r.legal || (() => []);
+    r.isOver = r.isOver || (() => null);
+    r.invariants = r.invariants || (() => []);
+    return r;
+  }
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+
+  // Apply one batch of inputs. The shell owns state; rules get a copy and may mutate it.
+  function apply(rules, state, inputs, seed, tick) {
+    const next = rules.step(clone(state), inputs, ctx(seed, tick));
+    if (next === undefined || next === null) throw new Error('step returned nothing');
+    JSON.stringify(next); // must stay plain JSON
+    return next;
+  }
+
+  function randomBatch(rules, state, seats, r) {
+    if (rules.meta.clock === 'turn') {
+      for (let s = 0; s < seats; s++) {
+        const l = rules.legal(state, s);
+        if (l.length) return [{ seat: s, input: l[Math.floor(r() * l.length)] }];
+      }
+      return null;
+    }
+    const batch = [];
+    for (let s = 0; s < seats; s++) {
+      const l = rules.legal(state, s);
+      if (l.length && r() < 0.5) batch.push({ seat: s, input: l[Math.floor(r() * l.length)] });
+    }
+    return batch;
+  }
+
+  // Run n random legal moves from a state, restarting from setup on game over.
+  function randomRun(rules, start, seats, n, seed) {
+    const r = mulberry(seed);
+    let state = start, tick = 0, games = 0;
+    for (let i = 0; i < n; i++) {
+      if (rules.isOver(state)) { games++; state = rules.setup(seed + games, seats); tick = 0; }
+      const batch = randomBatch(rules, state, seats, r);
+      if (!batch) { games++; state = rules.setup(seed + games, seats); continue; }
+      state = apply(rules, state, batch, seed, ++tick);
+      const bad = rules.invariants(state);
+      if (bad && bad.length) throw new Error(bad[0] + ' (after ' + (i + 1) + ' random moves)');
+      for (let s = 0; s < seats; s++) rules.observe(state, s);
+    }
+    return games;
+  }
+
+  const BANNED = [
+    [/\bMath\.random\b/, 'Math.random'], [/\bDate\b/, 'Date'], [/\bset(Timeout|Interval)\b/, 'timers'],
+    [/\bfetch\b|XMLHttpRequest|WebSocket/, 'network'], [/\b(window|document|localStorage|globalThis)\b/, 'page access'],
+    [/\bperformance\b/, 'performance clock'], [/Math\.(sin|cos|tan|exp|log|pow|atan2?)\b/, 'browser-varying maths'],
+  ];
+  function scan(src) {
+    const code = src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    return BANNED.filter(([re]) => re.test(code)).map(([, name]) => name);
+  }
+
+  // The check gate (RFC-1 part 4). Paid lazily: hosted-only checks are skipped until hosted.
+  function gate({ src, pieces, live, seats, hosted, replay }) {
+    const steps = [];
+    const t0 = Date.now();
+    const run = (name, fn, skip) => {
+      if (skip) { steps.push({ name, skipped: skip }); return true; }
+      const s = Date.now();
+      try { const note = fn(); steps.push({ name, ok: true, ms: Date.now() - s, note }); return true; }
+      catch (e) { steps.push({ name, ok: false, ms: Date.now() - s, note: String(e.message || e) }); return false; }
+    };
+    let rules, migrated = live;
+    const ok =
+      run('Rules compile and meet the contract', () => { rules = compileRules(src, pieces); }) &&
+      run('Live game migrates and still makes sense', () => {
+        if (!live) return 'no game in progress';
+        migrated = rules.migrate ? rules.migrate(clone(live)) : live;
+        const bad = rules.invariants(migrated);
+        if (bad && bad.length) throw new Error(bad[0]);
+        for (let s = 0; s < seats; s++) rules.observe(migrated, s);
+        return rules.migrate ? 'migrated' : 'kept as is';
+      }) &&
+      run('1,000 random legal moves', () => {
+        const g = randomRun(rules, rules.setup(7, seats), seats, 600, 11);
+        const g2 = live ? randomRun(rules, migrated, seats, 400, 13) : 0;
+        return (g + g2) + ' games finished';
+      }) &&
+      run('Determinism scan', () => {
+        const hits = scan(src);
+        if (hits.length) throw new Error('rules use ' + hits.join(', '));
+      }, hosted ? null : 'only once hosted') &&
+      run('Same seed and log run twice alike', () => {
+        const a = JSON.stringify(replayLog(rules, replay || { seed: 5, seats, log: [] }));
+        const b = JSON.stringify(replayLog(rules, replay || { seed: 5, seats, log: [] }));
+        if (a !== b) throw new Error('two runs of one log differ');
+      }, hosted ? null : 'only once hosted');
+    return { ok, steps, rules, migrated, ms: Date.now() - t0 };
+  }
+
+  // A match is a seed plus an input log. Replay rebuilds the state.
+  function replayLog(rules, m) {
+    let state = rules.setup(m.seed, m.seats);
+    for (const e of m.log) {
+      if (e.kind === 'rules') { state = rules.migrate ? rules.migrate(state) : state; continue; }
+      state = apply(rules, state, e.batch, m.seed, e.tick);
+    }
+    return state;
+  }
+
+  // Generic opponent for any turn cartridge: random playouts through the rules themselves.
+  // It knows nothing about the game, so it keeps working after a rule change.
+  function playoutBot(rules, state, seat, seats, budgetMs = 250) {
+    const moves = rules.legal(state, seat);
+    if (!moves.length) return null;
+    const score = moves.map(() => 0), n = moves.map(() => 0);
+    const end = Date.now() + budgetMs; let i = 0;
+    const r = Math.random;
+    while (Date.now() < end || i < moves.length) {
+      const k = i++ % moves.length;
+      let s = apply(rules, state, [{ seat, input: moves[k] }], 1, 1), depth = 0;
+      while (!rules.isOver(s) && depth++ < 60) {
+        const b = randomBatch(rules, s, seats, r); if (!b) break;
+        s = apply(rules, s, b, 1, depth + 1);
+      }
+      const o = rules.isOver(s);
+      score[k] += !o ? 0.5 : o.winner === seat ? 1 : o.winner == null ? 0.5 : 0;
+      n[k]++;
+      if (i > 4000) break;
+    }
+    let best = 0;
+    moves.forEach((_, k) => { if (score[k] / n[k] > score[best] / n[best]) best = k; });
+    return moves[best];
+  }
+
+  return { ctx, compilePieces, compileRules, apply, gate, scan, replayLog, playoutBot, clone, mulberry };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+<script>// One Table player shell. Runs any cartridge on the contract; owns state, clock and seats.
+// Knows nothing about any particular game or its cards. Throwaway prototype of RFC-1.
+{
+const INITIAL_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SHELF0 = JSON.parse($('#shelf').textContent);
+const pieces = Core.compilePieces(SHELF0.pieces);
+const caps = {};
+const capP = (name) => (caps[name] ??= (window.claude && claude.use ? claude.use(name).catch(() => null) : Promise.resolve(null))
+  .then((c) => c || (name === 'room' && window.P2PRoom ? window.P2PRoom : null))); // outside claude.ai: direct WebRTC
+
+// ---------- shelf (cartridges and their versions), kept in this browser ----------
+let shelf;
+try { shelf = JSON.parse(localStorage.getItem('one-table-shelf') || 'null'); } catch (e) { shelf = null; }
+if (!shelf || shelf.build !== SHELF0.build) {
+  // A new build of the page keeps everything made in this browser: later versions and house rules.
+  const old = shelf;
+  shelf = { build: SHELF0.build, carts: SHELF0.cartridges.map((c) => ({ ...c, versions: [{ n: 1, label: 'As first made', rules: c.rules, view: c.view }] })) };
+  for (const oc of old?.carts || []) {
+    const nc = shelf.carts.find((c) => c.id === oc.id);
+    if (!nc) shelf.carts.push(oc);
+    else oc.versions.filter((v) => v.n > 1).forEach((v) => nc.versions.push({ ...v, n: nc.versions.length + 1 }));
+  }
+}
+// Versions made here are also synced to the page's database, so Claude can read what changed.
+const synced = new Set();
+async function syncShelf() {
+  const db = await capP('db'); if (!db) return;
+  for (const c of shelf.carts) for (const v of c.versions) {
+    const isBase = v.n === 1 && SHELF0.cartridges.some((b) => b.id === c.id);
+    const id = (c.id + '-v' + v.n).replace(/[^a-z0-9-]/gi, '-');
+    if (isBase || synced.has(id)) continue;
+    try {
+      await db.doc('versions/' + id).set({ cart: c.id, name: c.name, parent: c.parent || null, n: v.n, label: v.label, rules: v.rules, view: v.view === (c.versions[0] || {}).view ? null : v.view, viewChanged: v.view !== (c.versions[0] || {}).view, at: v.at || null });
+      synced.add(id);
+    } catch (e) { return; }
+  }
+}
+const saveShelf = () => { try { localStorage.setItem('one-table-shelf', JSON.stringify(shelf)); } catch (e) {} syncShelf(); };
+const cartById = (id) => shelf.carts.find((c) => c.id === id);
+
+// ---------- table state ----------
+const S = { cart: null, ver: null, rules: null, view: null, viewSrc: null, seats: [], match: null, state: null, tick: 0,
+  paused: false, loading: null, hosted: false, code: null, room: null, guestOf: null, pending: {}, timer: null, textView: false, busy: false };
+
+function say(text, who = 'Claude') {
+  const li = document.createElement('li');
+  li.innerHTML = '<b>' + esc(who) + '</b> ' + esc(text);
+  $('#feed').prepend(li);
+  while ($('#feed').children.length > 30) $('#feed').lastChild.remove();
+}
+
+function mountView(src) {
+  const host = $('#stage');
+  host.innerHTML = '';
+  S.viewSrc = src;
+  S.view = new Function('pieces', src)(pieces);
+  S.view.mount(host, { send: (input) => localInput(input) });
+}
+
+function loadCart(id, verN) {
+  stopClock();
+  for (const k in workers) { workers[k].w.terminate(); delete workers[k]; }
+  const c = cartById(id);
+  const v = c.versions.find((x) => x.n === verN) || c.versions[c.versions.length - 1];
+  S.cart = c; S.ver = v;
+  S.rules = Core.compileRules(v.rules, pieces);
+  mountView(v.view);
+  const m = S.rules.meta, n = m.seats.max, names = m.seatNames || [];
+  S.seats = Array.from({ length: n }, (_, i) => ({ name: names[i] || 'Seat ' + (i + 1), kind: i === 0 ? 'you' : m.clock === 'turn' ? 'claude' : 'bot' }));
+  newMatch();
+  renderShelf(); renderSeats(); renderVersions(); renderContract();
+}
+
+function newMatch() {
+  const seed = Math.floor(Math.random() * 1e9);
+  S.match = { seed, seats: S.seats.length, log: [], cart: S.cart.id, ver: S.ver.n };
+  S.state = S.rules.setup(seed, S.seats.length);
+  S.tick = 0; S.pending = {};
+  $('#over').hidden = true;
+  if (S.rules.meta.clock === 'tick') { S.paused = true; $('#pause').textContent = 'Start'; startClock(); S.seats.forEach((s, i) => (s.kind === 'bot' || s.kind === 'claude') && !workers[i] && prepareBot(i)); }
+  else { S.paused = false; $('#pause').textContent = 'Pause'; }
+  draw(); maybeBotTurn();
+}
+
+// ---------- clock and inputs ----------
+function startClock() {
+  stopClock();
+  S.timer = setInterval(() => {
+    if (S.paused || S.loading || S.rules.isOver(S.state)) return;
+    tickBots();
+    const batch = Object.entries(S.pending).flatMap(([seat, list]) => list.map((input) => ({ seat: +seat, input })));
+    S.pending = {};
+    advance(batch);
+  }, 1000 / (S.rules.meta.tickHz || 8));
+}
+function stopClock() { clearInterval(S.timer); S.timer = null; }
+
+function advance(batch) {
+  try {
+    S.state = Core.apply(S.rules, S.state, batch, S.match.seed, ++S.tick);
+    if (batch.length || S.rules.meta.clock === 'turn') S.match.log.push({ tick: S.tick, batch });
+  } catch (e) { return runtimeError(e); }
+  draw();
+  const over = S.rules.isOver(S.state);
+  if (over) showOver(over); else maybeBotTurn();
+}
+
+function isLegal(seat, input) {
+  const l = S.rules.legal(S.state, seat);
+  if (S.rules.meta.clock === 'tick' && input.card) return true; // cards are the host's
+  return l.some((x) => JSON.stringify(x) === JSON.stringify(input));
+}
+
+function submit(seat, input, fromGuest) {
+  if (S.paused || S.loading || S.guestOf) return;
+  if (S.rules.meta.clock === 'turn') {
+    if (!isLegal(seat, input)) { if (fromGuest) say('Turned away a move seat ' + (seat + 1) + ' may not make', 'Table'); return; }
+    advance([{ seat, input }]);
+  } else {
+    if (fromGuest && input.card) return; // only the host plays cards (P7)
+    if (fromGuest && !isLegal(seat, input)) return;
+    (S.pending[seat] ||= []).push(input);
+  }
+}
+
+// Which seat this screen acts for: in pass and play, whoever's turn it is.
+function screenSeat() {
+  const local = S.seats.map((s, i) => (s.kind === 'you' || s.kind === 'pass' ? i : -1)).filter((i) => i >= 0);
+  if (S.rules.meta.clock === 'turn' && local.includes(S.state.turn)) return S.state.turn;
+  return local.length ? local[0] : 0;
+}
+function localInput(input) {
+  if (S.guestOf) return guestSend(input);
+  if (S.paused && !S.loading && S.rules.meta.clock === 'tick' && !S.tick) { S.paused = false; $('#pause').textContent = 'Pause'; } // a tap starts a game, like a key
+  if (input.card && S.rules.meta.clock === 'tick') return submit(0, input);
+  submit(screenSeat(), input);
+}
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input,textarea') || !S.view || !S.view.keys) return;
+  const k = S.view.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (!k) return;
+  e.preventDefault();
+  if (S.guestOf) return guestSend({ dir: k[1] });
+  const local = S.seats.map((s, i) => (s.kind === 'you' || s.kind === 'pass' ? i : -1)).filter((i) => i >= 0);
+  if (S.paused && !S.loading) { S.paused = false; $('#pause').textContent = 'Pause'; }
+  if (local[k[0]] !== undefined) submit(local[k[0]], { dir: k[1] });
+});
+
+// ---------- drawing ----------
+function draw() {
+  if (S.guestOf) return;
+  const seat = screenSeat(), obs = S.rules.observe(S.state, seat);
+  const canAct = (!S.paused || (S.rules.meta.clock === 'tick' && !S.tick)) && !S.loading && S.rules.legal(S.state, seat).length > 0;
+  S.view.render(obs, { canAct, isHost: true, seat });
+  $('#text').hidden = !S.textView;
+  if (S.textView && S.view.text) $('#text').textContent = S.view.text(obs);
+  $('#turn').textContent = statusLine(seat);
+  $('#log-count').textContent = S.match.log.length + ' moves logged · seed ' + S.match.seed;
+  if (S.hosted) broadcast();
+}
+function statusLine(seat) {
+  if (S.loading) return S.loading;
+  if (S.paused) return S.rules.meta.clock === 'tick' && !S.tick ? 'Press an arrow key or Start' : 'Paused';
+  const over = S.rules.isOver(S.state); if (over) return over.text;
+  if (S.rules.meta.clock === 'turn') {
+    const t = S.seats[S.state.turn];
+    return t ? (t.kind === 'pass' || t.kind === 'you' ? t.name + ' to play' + (S.seats.filter((s) => s.kind === 'you' || s.kind === 'pass').length > 1 ? ': pass the device' : '') : (t.kind === 'guest' ? (t.nick || 'Guest') + ' to play' : t.kind === 'open' ? 'Waiting for someone to take ' + t.name : t.name + ' (' + kindName(t) + ') is thinking')) : '';
+  }
+  return S.rules.meta.tickHz + ' ticks a second';
+}
+function showOver(over) {
+  $('#over').hidden = false;
+  $('#over-text').textContent = over.text;
+  say(over.text, 'Table');
+}
+function setLoading(msg) {
+  S.loading = msg;
+  $('#loading').hidden = !msg;
+  $('#loading-text').textContent = msg || '';
+  draw();
+}
+
+// ---------- seats: humans, pass and play, Claude, bots and guests share one model ----------
+const KINDS = { you: 'You', pass: 'Pass and play', claude: 'Claude', bot: 'Bot', open: 'Open for a guest', guest: 'Guest' };
+const kindName = (s) => (s.kind === 'guest' ? 'guest' : KINDS[s.kind]);
+function cycleSeat(i) {
+  const s = S.seats[i];
+  if (i === 0) return; // seat 1 is the host's own
+  const order = ['claude', 'pass', 'bot'].concat(S.hosted ? ['open'] : []);
+  if (s.kind === 'guest') { s.kind = 'open'; delete s.peer; }
+  else s.kind = order[(order.indexOf(s.kind) + 1) % order.length];
+  delete s.botNote; workers[i]?.w.terminate(); delete workers[i];
+  if (s.kind === 'pass') say('Pass and play: ' + s.name + ' is now played on this device. No rules changed.', 'Table');
+  if (s.kind === 'bot' || s.kind === 'claude') prepareBot(i);
+  renderSeats(); draw(); maybeBotTurn();
+}
+function renderSeats() {
+  $('#seats').innerHTML = S.seats.map((s, i) => '<button class="seat k-' + s.kind + '" data-seat="' + i + '"' + (i === 0 ? ' disabled' : '') + '>' +
+    '<span class="seat-dot c' + i + '"></span><span><b>' + esc(s.name) + '</b><small>' + esc(s.kind === 'guest' ? 'Guest: ' + (s.nick || 'someone') : KINDS[s.kind]) + (s.botNote ? ' · ' + esc(s.botNote) : '') + '</small></span></button>').join('');
+}
+$('#seats').addEventListener('click', (e) => { const b = e.target.closest('[data-seat]'); if (b) cycleSeat(+b.dataset.seat); });
+
+// Turn games: Claude seat asks Claude for a move (falls back to a generic playout bot).
+let botBusy = false;
+async function maybeBotTurn() {
+  if (S.rules.meta.clock !== 'turn' || botBusy || S.paused || S.loading || S.guestOf || S.rules.isOver(S.state)) return;
+  const seat = S.state.turn, s = S.seats[seat];
+  if (!s || (s.kind !== 'claude' && s.kind !== 'bot')) return;
+  botBusy = true; draw();
+  let move = null, line = null;
+  const sample = s.kind === 'claude' ? await capP('sample') : null;
+  if (sample) {
+    try {
+      const legal = S.rules.legal(S.state, seat);
+      const r = await sample('You are "the Trickster", a playful opponent seated at a game of ' + S.rules.meta.name + ' as ' + s.name + ' (seat ' + seat + ').\nWhat you see: ' + JSON.stringify(S.rules.observe(S.state, seat)) +
+        '\nYour legal inputs, numbered:\n' + legal.map((l, i) => i + ': ' + JSON.stringify(l)).join('\n') +
+        '\nPick a strong move. Reply exactly as two lines:\nMOVE: <number>\nSAY: <one cheeky line, under 12 words, narrating your move in game words>', { modelTier: 'quick', cache: false });
+      const k = +((r.text.match(/MOVE:\s*(\d+)/) || [])[1]);
+      if (legal[k]) { move = legal[k]; line = (r.text.match(/SAY:\s*(.+)/) || [])[1]; }
+    } catch (e) { s.botNote = 'Claude unreachable, using a bot'; renderSeats(); }
+  }
+  if (!move) { await new Promise((r) => setTimeout(r, 350)); move = Core.playoutBot(S.rules, S.state, seat, S.seats.length, 300); }
+  botBusy = false;
+  if (line) say(line.trim(), s.name + ' (Claude)');
+  if (move && S.state.turn === seat) submit(seat, move);
+}
+
+// Tick games: a bot runs in a Web Worker, time-capped; Claude can write one (C7).
+const WORKER_SRC = 'let bot;onmessage=(e)=>{if(e.data.src){try{bot=new Function(e.data.src+"\\nreturn bot;")();postMessage({ready:1})}catch(err){postMessage({err:String(err)})}return}try{postMessage({id:e.data.id,out:bot(e.data.o,e.data.seat)})}catch(err){postMessage({id:e.data.id,err:String(err)})}}';
+const workers = {};
+function startWorker(seat, src, note) {
+  workers[seat]?.w.terminate();
+  const w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+  const rec = { w, waiting: false, misses: 0 };
+  w.onmessage = (e) => {
+    if (e.data.err) { S.seats[seat].botNote = 'bot error: ' + e.data.err.slice(0, 60); renderSeats(); }
+    if ('out' in e.data) { rec.waiting = false; rec.misses = 0; if (e.data.out) submit(seat, e.data.out); }
+  };
+  w.postMessage({ src });
+  workers[seat] = rec;
+  S.seats[seat].botNote = note; renderSeats();
+}
+function tickBots() {
+  S.seats.forEach((s, i) => {
+    const rec = workers[i];
+    if ((s.kind !== 'bot' && s.kind !== 'claude') || !rec) return;
+    if (rec.waiting && ++rec.misses > 20) { rec.w.terminate(); delete workers[i]; s.botNote = 'bot too slow, stopped'; renderSeats(); return; }
+    rec.waiting = true;
+    rec.w.postMessage({ id: S.tick, o: S.rules.observe(S.state, i), seat: i });
+  });
+}
+async function prepareBot(i) {
+  if (S.rules.meta.clock !== 'tick') return;
+  const greedy = S.cart.bots?.greedy || SHELF0.cartridges.find((c) => c.id === 'snake').bots.greedy;
+  if (S.seats[i].kind === 'bot') return startWorker(i, greedy, 'prebaked bot');
+  const sample = await capP('sample');
+  if (!sample) return startWorker(i, greedy, 'Claude unavailable here: prebaked bot');
+  S.seats[i].botNote = 'Claude is writing a bot…'; renderSeats();
+  try {
+    const r = await sample('Write a bot for the real-time grid game ' + S.rules.meta.name + '. It is called every tick with what its seat sees and returns an input or null.\n' +
+      'Example observation: ' + JSON.stringify(S.rules.observe(S.state, i)) + '\nLegal inputs look like: ' + JSON.stringify(S.rules.legal(S.state, i).filter((x) => !x.card)) +
+      '\n"snakes" lists each seat\'s cells, head first. Avoid walls (unless wrap is true) and every occupied cell; prefer open space; chase food if any.\n' +
+      'Reply with ONLY a JavaScript function declaration named bot, signature function bot(o, seat), no imports, no fences, under 60 lines, fast (under 2 ms).', { modelTier: 'default', cache: false });
+    const src = r.text.replace(/^```\w*\n?|```\s*$/g, '').trim();
+    startWorker(i, src, "Claude's own bot");
+    say('I wrote a bot for ' + S.seats[i].name + '. It runs offline in a sandbox, capped per tick.');
+  } catch (e) { startWorker(i, greedy, 'Claude unreachable: prebaked bot'); }
+}
+
+// ---------- pause and change: the gate, then every seat gets the change (C5) ----------
+function runGate(src) {
+  const res = Core.gate({ src, pieces, live: S.state, seats: S.seats.length, hosted: S.hosted, replay: S.hosted ? S.match : null });
+  $('#gate').innerHTML = '<li class="gate-head">Check gate · ' + res.ms + ' ms</li>' + res.steps.map((s) =>
+    '<li class="' + (s.skipped ? 'skip' : s.ok ? 'ok' : 'bad') + '">' + esc(s.name) + (s.note ? ': ' + esc(s.note) : '') + (s.skipped ? ' <small>(' + esc(s.skipped) + ')</small>' : '') + '</li>').join('');
+  return res;
+}
+function goLive(res, rulesSrc, viewSrc, label) {
+  S.rules = res.rules;
+  if (res.migrated) S.state = res.migrated;
+  const v = { n: S.cart.versions.length + 1, label, rules: rulesSrc, view: viewSrc || S.ver.view, at: new Date().toISOString() };
+  S.cart.versions.push(v); S.ver = v; saveShelf();
+  S.match.log.push({ tick: S.tick, kind: 'rules', ver: v.n });
+  if (viewSrc && viewSrc !== S.viewSrc) mountView(viewSrc);
+  if (S.hosted) sendRulesChanged();
+  renderVersions(); renderContract(); renderShelf();
+}
+function ask(question, options) {
+  return new Promise((resolve) => {
+    $('#question').hidden = false;
+    $('#q-text').textContent = question;
+    $('#q-opts').innerHTML = options.map((o, i) => '<button class="btn" data-o="' + i + '">' + esc(o) + '</button>').join('');
+    $('#q-opts').onclick = (e) => { const b = e.target.closest('[data-o]'); if (!b) return; $('#question').hidden = true; resolve(options[+b.dataset.o]); };
+  });
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Scripted replay of the RFC walkthrough's change, for when Claude can't be asked from the page.
+async function scriptedFlip() {
+  if (S.busy) return; S.busy = true;
+  const ch = SHELF0.cartridges.find((c) => c.id === 'gravity-four').changes;
+  say('Add gravity flips, once per player.', 'Kyle');
+  setLoading('Claude: Adding gravity flips…');
+  await wait(900);
+  let res = runGate(ch['gravity-flips-first-try']);
+  if (!res.ok) say('The flip left discs floating, so the check failed. Fixing it. The old rules keep running.');
+  await wait(1100);
+  const answer = await ask('A flip can make two winners. Who wins?', ['The flipper', 'The other player', 'Call it a draw']);
+  say(answer, 'Kyle');
+  const tie = { 'The flipper': 'flipper', 'The other player': 'other', 'Call it a draw': 'draw' }[answer];
+  const src = ch['gravity-flips'].replace("'__TIE__'", "'" + tie + "'");
+  res = runGate(src);
+  await wait(500);
+  if (res.ok) { goLive(res, src, null, 'Gravity flips (' + answer.toLowerCase() + ' wins a double four)'); say('Gravity flips is in. Each player has one. Discs stayed where they were.'); }
+  setLoading(null); S.busy = false; maybeBotTurn();
+}
+
+// The real thing: ask Claude to rewrite the rules mid-game, gate it, resume.
+async function claudeChange(request, crash) {
+  const sample = await capP('sample');
+  if (!sample || S.busy) return;
+  S.busy = true;
+  if (!crash) say(request, 'Kyle');
+  setLoading('Claude: Working on "' + request.slice(0, 60) + '"…');
+  let answer = null, failure = crash || null; S.saidLine = false;
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const prompt = changePrompt(request, answer, failure);
+      const r = await sample(prompt, { modelTier: 'complex', cache: false, onText: ({ text }) => { $('#loading-sub').textContent = text.length + ' characters written'; } });
+      const t = r.text;
+      const line = (t.match(/^SAY:\s*(.+)$/m) || [])[1];
+      const q = (t.match(/^QUESTION:\s*(.+)$/m) || [])[1];
+      if (line && !S.saidLine) { S.saidLine = true; say(line.trim()); setLoading('Claude: ' + line.trim()); }
+      if (q && !answer) {
+        const [text, ...opts] = q.split('|').map((x) => x.trim()).filter(Boolean);
+        answer = await ask(text, opts.length ? opts : ['Yes', 'No']);
+        say(answer, 'Kyle'); answer = text + ' -> ' + answer; attempt--; continue;
+      }
+      const rules = (t.match(/<<<RULES\n?([\s\S]*?)RULES>>>/) || [])[1];
+      const view = (t.match(/<<<VIEW\n?([\s\S]*?)VIEW>>>/) || [])[1];
+      if (!rules) { failure = 'Your reply had no <<<RULES ... RULES>>> block.'; continue; }
+      if (view) { try { const v = new Function('pieces', view)(pieces); if (!v.mount || !v.render) throw new Error('view lacks mount or render'); } catch (e) { failure = 'The view failed: ' + e.message; continue; } }
+      const res = runGate(rules);
+      if (res.ok) {
+        goLive(res, rules, view || null, request.slice(0, 70));
+        say('Done. ' + (res.migrated ? 'The game carried on from where it was.' : ''));
+        failure = null; break;
+      }
+      failure = res.steps.find((s) => s.ok === false).note;
+      say('A check failed: ' + failure + '. Fixing it. The old rules keep running.');
+    }
+    if (failure) say("I couldn't make that pass the checks. The old rules are still running.");
+  } catch (e) {
+    say(e.code === 'rate_limited' ? 'Too many asks just now. Try again in a minute.' : "I couldn't be reached: " + (e.message || e.code));
+  }
+  setLoading(null); $('#loading-sub').textContent = ''; S.busy = false; maybeBotTurn();
+}
+function changePrompt(request, answer, failure) {
+  return `You change the rules of a browser game while it is being played. Make the change the player asked for.
+
+THE RULES CONTRACT. A rules file is the BODY of a JavaScript function that receives \`pieces\` and must \`return\` an object with:
+- meta: {name, clock: 'turn'|'tick', tickHz?, seats: {min, max}, seatNames: [...]}. Keep clock and seats unless asked.
+- setup(seed, seats) -> state (plain JSON only)
+- legal(state, seat) -> array of every input that seat may make right now, card plays included
+- step(state, inputs, ctx) -> new state. inputs is [{seat, input}]. state is a copy: mutate and return it. Randomness ONLY from ctx.rng() (0..1) or ctx.int(n); ctx.tick is the step number.
+- observe(state, seat) -> what that seat sees (plain JSON). Keep every field the current view reads; you may add fields. Extra actions (cards) go in observe().buttons as [{label, input, enabled}] for turn games or [{label, input, on}] for tick games; the current view already draws those.
+- isOver(state) -> null or {winner: seat index or null, text}
+- invariants(state) -> array of problem strings, empty when fine. Add real checks for your new rule.
+- migrate(oldState) -> state: upgrade the game in progress (made by the CURRENT rules) to your rules, keeping everything where it is.
+Never use Math.random, Date, timers, network, window or document in rules. A "card" is a rule that can be played or switched mid-game: a flag in state, played as an input like a move.
+${S.cart.pieces?.length ? 'Available piece (pieces.grid): dirs, opposite(d), move([x,y], d, w, h, wrap), inside([x,y], w, h), key([x,y]), freeCell(w, h, takenSet, int).\n' : ''}
+A view file is the BODY of a function returning {mount(el, api), render(obs, info), text(obs), keys?}; api.send(input) sends an input; info.canAct says whether this screen may act now. Only send a new view if the current one cannot show the change.
+
+CURRENT RULES:
+${S.ver.rules}
+
+CURRENT VIEW (draws observe() output):
+${S.viewSrc}
+
+GAME IN PROGRESS (current state): ${JSON.stringify(S.state)}
+
+THE CHANGE THE PLAYER ASKED FOR: "${request}"
+${answer ? 'You already asked, and the player answered: ' + answer + '. Do not ask again.\n' : ''}${failure ? 'Your previous attempt failed the automatic check with: "' + failure + '". Fix it.\n' : ''}
+Reply in exactly this format:
+SAY: <one short line to the players in game words, like "Adding gravity flips…">
+${answer || failure ? '' : 'QUESTION: <only if the change needs a judgement call that changes how the game plays: the question | option | option | option>. If you ask, stop after this line.\n'}<<<RULES
+<the complete new rules file body>
+RULES>>>
+<<<VIEW
+<only if needed: the complete new view body>
+VIEW>>>`;
+}
+function runtimeError(e) {
+  stopClock();
+  const prev = S.cart.versions[S.cart.versions.length - 2];
+  say('The rules crashed (' + (e.message || e) + ').' + (prev ? ' Going back to the last working version.' : ''));
+  if (prev) { S.cart.versions.pop(); S.ver = prev; S.rules = Core.compileRules(prev.rules, pieces); saveShelf(); renderVersions(); }
+  if (S.rules.meta.clock === 'tick') startClock();
+  capP('sample').then((s) => s && claudeChange('Fix this crash: ' + (e.message || e), 'The rules threw: ' + (e.message || e)));
+}
+
+// ---------- versions, forks and replays (C4, C10) ----------
+function renderVersions() {
+  $('#versions').innerHTML = S.cart.versions.slice().reverse().map((v) => '<li' + (v.n === S.ver.n ? ' class="now"' : '') + '><span><b>Version ' + v.n + '</b> ' + esc(v.label) + '</span>' +
+    (v.n === S.ver.n ? '<small>playing</small>' : '<button class="link" data-play="' + v.n + '">Play this version</button>') + '</li>').join('');
+  $('#parent').textContent = S.cart.parent ? 'House rules of ' + S.cart.parent : '';
+}
+$('#versions').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-play]'); if (!b) return;
+  const v = S.cart.versions.find((x) => x.n === +b.dataset.play);
+  const res = runGate(v.rules);
+  if (!res.ok) return say("That version doesn't fit the game in progress. Start a new game to play it.");
+  S.rules = res.rules; if (res.migrated) S.state = res.migrated; S.ver = v;
+  if (v.view !== S.viewSrc) mountView(v.view);
+  S.match.log.push({ tick: S.tick, kind: 'rules', ver: v.n });
+  if (S.hosted) sendRulesChanged();
+  say('Back to version ' + v.n + '. The game carries on.'); renderVersions(); draw();
+});
+$('#fork').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('#fork-name').value.trim(); if (!name) return;
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString(36).slice(-3);
+  shelf.carts.push({ id, name, parent: S.cart.name + ' v' + S.ver.n, pieces: S.cart.pieces, bots: S.cart.bots, manifest: S.cart.manifest,
+    versions: [{ n: 1, label: 'Forked from ' + S.cart.name + ' v' + S.ver.n, rules: S.ver.rules, view: S.ver.view }] });
+  saveShelf(); $('#fork-name').value = '';
+  say('Saved "' + name + '" on the shelf as house rules of ' + S.cart.name + '.');
+  loadCart(id);
+});
+$('#replay').addEventListener('click', () => {
+  try {
+    const st = Core.replayLog(S.rules, S.match);
+    const same = JSON.stringify(st) === JSON.stringify(S.state);
+    say(same ? 'Replayed ' + S.match.log.length + ' logged moves from the seed: it rebuilds the live game exactly.' :
+      'This replay no longer matches under the current rules, so it is invalid (the rules changed mid-game).', 'Table');
+  } catch (e) { say('This replay no longer runs under the current rules, so it is invalid.', 'Table'); }
+});
+
+// ---------- share a playable copy (C2) ----------
+$('#share').addEventListener('click', async () => {
+  const one = { ...SHELF0, cartridges: [{ ...SHELF0.cartridges.find((c) => c.id === S.cart.id) || {}, id: S.cart.id, name: S.cart.name, parent: S.cart.parent || null, rules: S.ver.rules, view: S.ver.view, pieces: S.cart.pieces, bots: S.cart.bots, manifest: S.cart.manifest }] };
+  one.build = SHELF0.build + '-share-' + S.cart.id + '-v' + S.ver.n;
+  const html = INITIAL_HTML.replace(/(<script id="shelf" type="application\/json">)[\s\S]*?(<\/script>)/, (m, a, b) => a + JSON.stringify(one).replace(/</g, '\\u003c') + b);
+  const file = S.cart.name.replace(/\W+/g, '-').toLowerCase() + '.html';
+  const dl = await capP('downloads');
+  try {
+    if (dl) { await dl.save({ filename: file, data: html }); say('Saved ' + file + ': one file, plays in any browser, only this game, no history. Anyone with it can fork it.', 'Table'); return; }
+  } catch (e) {}
+  try { await navigator.clipboard.writeText(html); say('Copied a playable one-file copy of ' + S.cart.name + ' (' + Math.round(html.length / 1024) + ' KB). Paste it into a .html file.', 'Table'); }
+  catch (e) { say('Sharing a copy needs downloads or the clipboard, and neither is allowed here.', 'Table'); }
+});
+
+// ---------- hosting a table over the room (C3, P7) ----------
+const lastN = {};
+async function host() {
+  const room = await capP('room');
+  if (!room) return say('Hosting needs this page open on claude.ai, where live rooms work. Pass and play still works here.', 'Table');
+  if (room === window.P2PRoom) say('Opening a table over direct phone-to-phone links…', 'Table');
+  S.code = Math.random().toString(36).slice(2, 6);
+  try { S.room = await room.join('t-' + S.code); } catch (e) { return say('Could not open a table: ' + (e.message || e.code), 'Table'); }
+  S.hosted = true;
+  S.seats.forEach((s, i) => { if (i > 0 && s.kind === 'pass') s.kind = 'open'; });
+  if (!S.seats.some((s) => s.kind === 'open') && S.seats.length > 1) S.seats[S.seats.length - 1].kind = 'open';
+  S.room.onPeers(onPeers);
+  $('#host-box').hidden = false; $('#host').hidden = true;
+  const link = (SHELF0.url || '') + '#t-' + S.code;
+  $('#join-link').textContent = link; $('#join-code').textContent = S.code.toUpperCase();
+  if (window.QRCode) { $('#qr').innerHTML = ''; new QRCode($('#qr'), { text: link, width: 132, height: 132, colorDark: '#0b2526', colorLight: '#f6efe2' }); }
+  say('Hosting. This tab runs the rules; guests get their own view. Input checks and the determinism scan are now on.', 'Table');
+  runGate(S.ver.rules);
+  renderSeats(); draw();
+  setInterval(() => S.hosted && broadcast(), 2500);
+}
+function onPeers(ch) {
+  for (const p of ch.peers) {
+    const pr = p.presence || {};
+    if (p.sameTab || pr.role !== 'guest') continue;
+    let seat = S.seats.findIndex((s) => s.peer === p.peer);
+    if (seat < 0 && pr.want != null && S.seats[pr.want]?.kind === 'open') {
+      seat = pr.want; Object.assign(S.seats[seat], { kind: 'guest', peer: p.peer, nick: String(pr.nick || 'Guest').slice(0, 20) });
+      say((pr.nick || 'A guest') + ' took ' + S.seats[seat].name, 'Table'); renderSeats();
+    }
+    if (seat >= 0 && pr.n > (lastN[p.peer] || 0)) { lastN[p.peer] = pr.n; if (pr.input) submit(seat, pr.input, true); }
+  }
+  for (const p of ch.left) {
+    const seat = S.seats.findIndex((s) => s.peer === p.peer);
+    if (seat >= 0) { S.seats[seat].kind = 'open'; delete S.seats[seat].peer; say(S.seats[seat].name + "'s guest left; the seat is open", 'Table'); renderSeats(); }
+  }
+  broadcast();
+}
+function broadcast() {
+  if (!S.room) return;
+  const views = {};
+  S.seats.forEach((s, i) => { if (s.kind === 'guest') views[i] = S.rules.observe(S.state, i); });
+  const over = S.rules.isOver(S.state);
+  S.room.emit('tbl', { t: 'view', cart: S.cart.id, ver: S.ver.n, viewSig: S.viewSrc.length, seats: S.seats.map((s) => ({ name: s.name, kind: s.kind, peer: s.peer || null, nick: s.nick || null })),
+    views, canAct: S.seats.map((_, i) => S.rules.legal(S.state, i).length > 0), status: over ? over.text : S.loading || (S.paused ? 'Paused' : statusLine(-1)) }).catch(() => {});
+}
+function sendRulesChanged() {
+  if (!S.room) return;
+  const own = SHELF0.cartridges.find((c) => c.id === S.cart.id);
+  const custom = !own || own.view !== S.viewSrc ? S.viewSrc : null;
+  S.room.emit('tbl', { t: 'rules', ver: S.ver.n, label: S.ver.label, viewParts: custom ? Math.ceil(custom.length / 3000) : 0 }).catch(() => {});
+  if (custom) for (let i = 0; i * 3000 < custom.length; i++) S.room.emit('tbl', { t: 'viewpart', ver: S.ver.n, i, s: custom.slice(i * 3000, (i + 1) * 3000) }).catch(() => {});
+}
+
+// ---------- joining a table as a guest ----------
+let gn = 0, myWant = null, hostPeer = null, guestCart = null, parts = {};
+async function join(code) {
+  const room = await capP('room');
+  if (!room) return say('Joining needs this page open on claude.ai.', 'Table');
+  stopClock();
+  try { S.guestOf = await room.join('t-' + code.toLowerCase()); } catch (e) { S.guestOf = null; return say('Could not join: ' + (e.message || e.code), 'Table'); }
+  document.body.classList.add('guest');
+  $('#stage').innerHTML = '<p class="waiting">Waiting for the host…</p>';
+  $('#turn').textContent = 'Joining table ' + code.toUpperCase();
+  const nick = ($('#nick').value || 'Guest').slice(0, 20);
+  S.guestOf.presence({ role: 'guest', nick, want: null, n: 0 });
+  S.guestOf.on('tbl', (m) => {
+    if (m.isMe) return;
+    if (hostPeer && m.peer !== hostPeer) return;
+    hostPeer = m.peer;
+    const d = m.data || {};
+    if (d.t === 'rules') { say('The host changed the rules: version ' + d.ver + ', ' + d.label, 'Table'); parts = { ver: d.ver, n: d.viewParts, got: [] }; }
+    if (d.t === 'viewpart' && parts.ver === d.ver) { parts.got[d.i] = d.s; if (parts.got.filter(Boolean).length === parts.n) { mountView(parts.got.join('')); } }
+    if (d.t === 'view') guestRender(d);
+  });
+  S.guestOf.onPeers((ch) => { const me = ch.peers.find((p) => p.sameTab); if (me) S.myPeer = me.peer; if (hostPeer && ch.left.some((p) => p.peer === hostPeer)) { $('#turn').textContent = 'The host left, so the table ended. Anyone with the game can host a new one.'; } });
+}
+function guestRender(d) {
+  if (guestCart !== d.cart) { const c = cartById(d.cart); if (!c) { $('#stage').innerHTML = '<p class="waiting">The host is playing a game this copy does not have.</p>'; return; } guestCart = d.cart; S.cart = c; mountView(c.versions[0].view); }
+  const seat = d.seats.findIndex((s) => s.kind === 'guest' && s.peer && s.peer === S.myPeer);
+  $('#seats').innerHTML = d.seats.map((s, i) => '<button class="seat k-' + esc(s.kind) + '" data-want="' + i + '"' + (s.kind === 'open' ? '' : ' disabled') + '><span class="seat-dot c' + i + '"></span><span><b>' + esc(s.name) + '</b><small>' +
+    (i === seat ? 'You' : s.kind === 'open' ? 'Open: tap to sit' : s.kind === 'guest' ? 'Guest: ' + esc(s.nick || '') : esc(KINDS[s.kind] || s.kind)) + '</small></span></button>').join('');
+  $('#turn').textContent = String(d.status || '');
+  if (seat >= 0 && d.views[seat]) S.view.render(d.views[seat], { canAct: d.canAct[seat], isHost: false, seat });
+  else if (!$('#stage .waiting')) { /* keep last frame */ }
+}
+$('#seats').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-want]'); if (!b || !S.guestOf) return;
+  myWant = +b.dataset.want; S.guestOf.presence({ want: myWant });
+});
+function guestSend(input) { S.guestOf.presence({ n: ++gn, input, want: myWant }); }
+
+// ---------- panels ----------
+function renderShelf() {
+  $('#shelf-list').innerHTML = shelf.carts.map((c) => '<button class="cart' + (S.cart && c.id === S.cart.id ? ' now' : '') + '" data-cart="' + esc(c.id) + '"><b>' + esc(c.name) + '</b><small>' +
+    esc(c.parent ? 'house rules of ' + c.parent : (c.manifest?.clock === 'tick' ? 'real-time' : 'turn-based')) + ' · v' + c.versions.length + '</small></button>').join('');
+  $('#flip').hidden = !(S.cart && S.cart.id === 'gravity-four' && S.ver.n === 1);
+}
+$('#shelf-list').addEventListener('click', (e) => { const b = e.target.closest('[data-cart]'); if (b && !S.guestOf) loadCart(b.dataset.cart); });
+function renderContract() {
+  $('#contract').textContent = JSON.stringify({ game: S.cart.name, version: S.ver.n, clock: S.rules.meta.clock, seats: S.rules.meta.seatNames, ...(S.cart.manifest?.contract || {}),
+    join: 'Open this page with #t-<code> and set presence {role:"guest", want:<seat>, n, input}' }, null, 2);
+}
+$('#pause').addEventListener('click', () => { S.paused = !S.paused; $('#pause').textContent = S.paused ? 'Resume' : 'Pause'; draw(); if (!S.paused) maybeBotTurn(); });
+$('#again').addEventListener('click', () => newMatch());
+$('#textview').addEventListener('change', (e) => { S.textView = e.target.checked; draw(); });
+$('#flip').addEventListener('click', scriptedFlip);
+$('#change').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#change-text').value.trim(); if (t) { $('#change-text').value = ''; claudeChange(t); } });
+$('#host').addEventListener('click', host);
+$('#join').addEventListener('submit', (e) => { e.preventDefault(); const c = $('#join-code-in').value.trim(); if (c) join(c); });
+$('#copy-link').addEventListener('click', () => navigator.clipboard.writeText($('#join-link').textContent).then(() => say('Join link copied', 'Table'), () => {}));
+
+capP('sample').then((s) => {
+  $('#change-text').disabled = !s; $('#change-go').disabled = !s;
+  $('#change-note').textContent = s ? 'Claude rewrites the rules mid-game. The check gate runs before anything goes live.' : 'Asking Claude from inside the page works when this is open on claude.ai. The scripted change below still shows the flow.';
+});
+capP('room').then((r) => {
+  if (!r) { $('#host').disabled = true; $('#host-note').textContent = 'Hosting works when this page is open on claude.ai.'; return; }
+  const m = location.hash.match(/^#t-([a-z0-9]{4})$/);
+  if (m) { $('#join-code-in').value = m[1]; $('#join-box').open = true; $('#nick').focus(); }
+});
+
+saveShelf();
+loadCart(shelf.carts[0].id);
+say('Gravity Four is on one device: you against Claude. Tap a seat to change who plays it.', 'Table');
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</body>
+</html>
