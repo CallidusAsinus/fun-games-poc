@@ -10,8 +10,8 @@ What it is, in its own words: Mallow Tide: a springy marshmallow dodges falling 
 How it looks and plays: Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water. White stays the background (e-ink and phones); the color is in the textures and the water. Keyboard: Left / Right run, Up jumps, Down drops off a wall or crouches (A, D, W, S and Space too). Touch: hold the left half of the screen to run left, the right half to run right (slide across to turn), stopping when you let go; flick the finger to jump, and the jump flies at the flick's angle (straight up, or slanted left or right); running picks up again when you land. A second finger's tap jumps too.
 
 Files of Mallow Tide (4, 49 KB in all), each written out in full further down this page:
-- rules.js (18 KB, 293 lines): Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide.
-- view.js (21 KB, 294 lines): Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water.
+- rules.js (18 KB, 284 lines): Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide.
+- view.js (22 KB, 296 lines): Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water.
 - menu.js (10 KB, 95 lines): Mallow Tide's agent-pause menu, forked from canon/menu.js. Every game keeps its own copy as menu.js and makes it its own:
 - cartridge.json (23 bytes, 2 lines)
 
@@ -86,8 +86,8 @@ What it is, in its own words: Mallow Tide: a springy marshmallow dodges falling 
 How it looks and plays: Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water. White stays the background (e-ink and phones); the color is in the textures and the water. Keyboard: Left / Right run, Up jumps, Down drops off a wall or crouches (A, D, W, S and Space too). Touch: hold the left half of the screen to run left, the right half to run right (slide across to turn), stopping when you let go; flick the finger to jump, and the jump flies at the flick's angle (straight up, or slanted left or right); running picks up again when you land. A second finger's tap jumps too.
 
 Files of Mallow Tide (4, 49 KB in all), each written out in full further down this page:
-- rules.js (18 KB, 293 lines): Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide.
-- view.js (21 KB, 294 lines): Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water.
+- rules.js (18 KB, 284 lines): Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide.
+- view.js (22 KB, 296 lines): Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water.
 - menu.js (10 KB, 95 lines): Mallow Tide's agent-pause menu, forked from canon/menu.js. Every game keeps its own copy as menu.js and makes it its own:
 - cartridge.json (23 bytes, 2 lines)
 
@@ -125,9 +125,11 @@ const WALL = { slide: 0.9, reach: 3, letGo: 8, kick: 6.2, lock: 2, grace: 5 }; /
 const WALL_EASE = 0.86; // grab a wall falling fast and the extra speed fades by this much each tick (rising keeps going, gravity slows it)
 const ON_FALLING = 2 / 3; // on a falling block's side: carried down with it, and slide along it at 2/3 of the usual slide
 const BLOCK = { sizes: [[2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [2, 2], [3, 2], [4, 2], [2, 3], [3, 3], [1, 3], [1, 4], [2, 4], [4, 3]], looks: 6 };
-const TIDE_START = 0;                 // the water rises from the start, from below the floor
+const TIDE_START = 0;                 // the water starts rising when the first block lands (s.tideFrom), from below the floor
 const SPAWN_ABOVE = 480;              // new blocks start this far above the highest thing (the first few lower)
-const HIDE = 980; // ...but never lower than this far above the marshmallow, off the top of any screen; each block keeps one steady speed
+const HIDE = 1000, FAST = 10, SKY = 600; // ...but never lower than this far above the marshmallow, off the top of any screen.
+// Above the top of the player's screen (s.sky, sent by the view; SKY if unknown) a block hurries down at FAST; from the moment
+// it can be seen it falls at its one steady speed.
 const NUDGE = 7;                      // a block that only clips your edge pushes you aside instead of squishing you
 const DEATH_TICKS = 24;               // how long the squish or splash plays before the round ends
 const E = 0.001;
@@ -184,17 +186,7 @@ function spawn(s, ctx) {
   const entry = Math.max(topOf(s), s.p.y, s.tide) + Math.round(SPAWN_ABOVE * early) + ctx.int(5) * U;
   let y = Math.max(entry, s.p.y + HIDE);
   for (const o of s.falling) if (o.x &lt; col * U + w &amp;&amp; col * U &lt; o.x + o.w) y = Math.max(y, o.y + o.h); // never inside another
-  s.falling.push({ id: s.nextId++, x: col * U, y, w, h, v: fallSpeed(s.n, ctx.int(4)), look: ctx.int(BLOCK.looks), entry });
-}
-// At the start the sky is already full of blocks on their way down, placed so each one reaches the same spot at the same
-// moment as when blocks used to appear lower down: the first ones still come quickly, and none pops in on screen.
-function prefill(s, ctx) {
-  for (let t = s.nextSpawn, k = 0; k &lt; 30; k++, t += spawnGap(0) + ctx.int(9) - 4) {
-    spawn(s, ctx); const b = s.falling[s.falling.length - 1];
-    b.y = b.entry + b.v * t;
-    for (let pass = 0; pass &lt; 3; pass++) for (const o of s.falling) if (o !== b &amp;&amp; overlapX(o, b) &amp;&amp; o.y &lt; b.y + b.h &amp;&amp; b.y &lt; o.y + o.h) b.y = o.y + o.h;
-    if (b.y &gt; s.p.y + HIDE) break;
-  }
+  s.falling.push({ id: s.nextId++, x: col * U, y, w, h, v: fallSpeed(s.n, ctx.int(4)), look: ctx.int(BLOCK.looks), entry, fast: 1 });
 }
 function die(s, how) { if (!s.p.dead) { s.p.dead = how; s.p.deadAt = s.n; s.p.vx = 0; s.p.vy = 0; } }
 
@@ -223,7 +215,9 @@ function moveBlocks(s) {
   for (const b of s.falling) {
     let floor = 0;
     for (const o of s.blocks) if (overlapX(b, o) &amp;&amp; o.y + o.h &lt;= b.y + E) floor = Math.max(floor, o.y + o.h);
-    let ny = b.y - b.v, landed = false;
+    let step = b.v;
+    if (b.fast) { const seen = s.p.y + (s.sky || SKY) + 40; if (b.y - FAST &gt; seen) step = FAST; else { step = Math.max(b.v, b.y - seen); b.fast = 0; } }
+    let ny = b.y - step, landed = false;
     if (ny &lt;= floor) { ny = floor; landed = true; }
     // Never pass through a slower falling block below: sit on it and keep falling with it.
     for (const o of still) if (overlapX(b, o) &amp;&amp; o.y + o.h &lt;= b.y + E &amp;&amp; ny &lt; o.y + o.h) { ny = o.y + o.h; landed = false; }
@@ -340,16 +334,11 @@ function movePlayer(s) {
 return {
   meta: { name: 'Mallow Tide', clock: 'tick', tickHz: HZ, seats: { min: 1, max: 1 }, seatNames: ['Mallow'] },
   setup(seed) {
-    // the sky starts already full (a little dice from the seed, so every seed starts its own way)
-    let a = (seed * 2654435761) &gt;&gt;&gt; 0;
-    const dice = { int: (n) =&gt; { a = (a + 0x6d2b79f5) &gt;&gt;&gt; 0; let x = Math.imul(a ^ (a &gt;&gt;&gt; 15), 1 | a); x ^= x + Math.imul(x ^ (x &gt;&gt;&gt; 7), 61 | x); return Math.floor((((x ^ (x &gt;&gt;&gt; 14)) &gt;&gt;&gt; 0) / 4294967296) * n); } };
-    const s = {
-      n: 0, nextId: 1, thuds: 0, tide: -150, nextSpawn: 6 + (seed % 5), best: 0,
+    return {
+      n: 0, nextId: 1, thuds: 0, tide: -150, tideFrom: null, nextSpawn: 24 + (seed % 5), best: 0, // a quiet moment, then the first block
       p: { x: W / 2 - P.w / 2, y: 0, h: P.h, vx: 0, vy: 0, face: 1, ground: true, coyote: 0, buf: 0, jWas: 0, jumps: 0, lands: 0, in: { m: 0, j: 0, tx: null }, wall: 0, wallSide: 0, wallGrace: 0, lock: 0, away: 0, noGrab: 0, walljumps: 0, dead: null, deadAt: 0 },
       blocks: [], falling: [],
     };
-    prefill(s, dice);
-    return s;
   },
   legal(s) {
     if (s.p.dead) return [];
@@ -361,9 +350,11 @@ return {
   },
   step(s, inputs, ctx) {
     for (const { input } of inputs) if (input) s.p.in = { m: Math.sign(input.m || 0), j: input.j ? 1 : 0, tx: typeof input.tx === 'number' ? wrap(input.tx) : null, jx: typeof input.jx === 'number' ? input.jx : null, d: input.d ? 1 : 0 };
+    for (const { input } of inputs) if (input &amp;&amp; typeof input.sky === 'number') s.sky = Math.max(200, Math.min(950, input.sky)); // how far up the player's screen shows
     if (s.p.dead &amp;&amp; s.n - s.p.deadAt &gt;= DEATH_TICKS) return s;
     s.n++;
-    s.tide += tideSpeed(s.n, s.p.y - s.tide) + (s.tide &lt; 0 ? 0.2 : 0); // a little quicker until it reaches the floor
+    if (s.tideFrom === null &amp;&amp; s.thuds &gt; 0) s.tideFrom = s.n; // the first block landed: the water starts to rise
+    if (s.tideFrom !== null) s.tide += tideSpeed(s.n - (s.tideFrom || 0), s.p.y - s.tide) + (s.tide &lt; 0 ? 0.2 : 0); // a little quicker until it reaches the floor
     if (--s.nextSpawn &lt;= 0) { spawn(s, ctx); s.nextSpawn = spawnGap(s.n) + ctx.int(9) - 4; }
     moveBlocks(s);
     if (!s.p.dead) {
@@ -379,7 +370,7 @@ return {
     const p = s.p;
     return {
       w: W, u: U, pw: P.w, ph: P.h, plat: PLAT, t: Math.floor(secs(p.dead ? p.deadAt : s.n) * 10) / 10, high: Math.floor(s.best / U),
-      tide: s.tide, rising: s.n &gt;= TIDE_START, tideIn: Math.max(0, Math.ceil(secs(TIDE_START - s.n))), top: topOf(s), thuds: s.thuds,
+      tide: s.tide, rising: s.tideFrom !== null, tideIn: 0, top: topOf(s), thuds: s.thuds,
       p: { x: p.x, y: p.y, h: p.h || P.h, vx: p.vx, vy: p.vy, face: p.face, ground: p.ground, wall: p.wall || 0, lands: p.lands, jumps: p.jumps, dead: p.dead, deadFor: p.dead ? s.n - p.deadAt : 0 },
       blocks: s.blocks, falling: s.falling,
     };
@@ -434,7 +425,7 @@ let root, api, cv, hud, status, info = {}, last = null, offs = [];
 let cam = null, lastT = 0, lastFrame = 0, squash = 0, seenLands = 0, best = 0;
 const held = new Set();
 let finger = null, others = new Map(), touchM = 0, touchJ = 0, touchJx = null, flickAir = 0, touchD = 0, sent = { m: 0, j: 0, tx: null };
-let resteer = () =&gt; {};
+let resteer = () =&gt; {}, skyNow = 600; // skyNow: how far above the marshmallow this screen shows (the rules start blocks above it)
 const flickAt = () =&gt; flickAir;
 const KEYS = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'J', KeyW: 'J', Space: 'J', ArrowDown: 'D', KeyS: 'D' };
 
@@ -444,9 +435,9 @@ function want() {
   let m = 0, j = 0, d = 0;
   for (const c of held) { const k = KEYS[c]; if (k === 'L') m -= 1; if (k === 'R') m += 1; if (k === 'J') j = 1; if (k === 'D') d = 1; }
   if (touchJ) j = 1;
-  return { m: Math.sign(m || touchM), j, tx: null, jx: touchJ ? touchJx : null, d: d || touchD ? 1 : 0 };
+  return { m: Math.sign(m || touchM), j, tx: null, jx: touchJ ? touchJx : null, d: d || touchD ? 1 : 0, sky: skyNow };
 }
-function push() { const w = want(); if (w.m !== sent.m || w.j !== sent.j || w.tx !== sent.tx || w.jx !== sent.jx || w.d !== sent.d) { sent = w; api.send(w); } }
+function push() { const w = want(); if (w.m !== sent.m || w.j !== sent.j || w.tx !== sent.tx || w.jx !== sent.jx || w.d !== sent.d || w.sky !== sent.sky) { sent = w; api.send(w); } }
 // A jump is a short press: on long enough for the table to see it, then off, so the next flick jumps again.
 function jump(jx) { touchJ = 1; touchJx = jx == null ? null : jx; push(); setTimeout(() =&gt; { touchJ = 0; touchJx = null; push(); }, TOUCH.pulse); }
 const again = () =&gt; !!(info.over &amp;&amp; api.newGame &amp;&amp; api.newGame());
@@ -624,7 +615,9 @@ return {
     root.querySelector('.mt-best').textContent = o.t &lt; 6 &amp;&amp; coarse ? 'Hold left or right side to run, flick to jump' : best ? 'Best ' + best.toFixed(1) + ' s' : '';
     status.textContent = info.over ? info.status + ' · tap or press a key to try again' : info.status &amp;&amp; info.status !== 'Playing' ? info.status : '';
     // canvas
-    const f = frame(o), dpr = (hasWin &amp;&amp; window.devicePixelRatio) || 1, px = 1 / f.k;
+    const f0 = frame(o), sky = Math.round((f0.vh - (LOOK.below * 0.6) / f0.k) / 10) * 10;
+    if (sky !== skyNow) { skyNow = sky; if (api) push(); }
+    const f = f0, dpr = (hasWin &amp;&amp; window.devicePixelRatio) || 1, px = 1 / f.k;
     if (cv.width !== Math.round(f.W * dpr) || cv.height !== Math.round(f.H * dpr)) { cv.width = Math.round(f.W * dpr); cv.height = Math.round(f.H * dpr); }
     const target = o.p.y + f.vh / 2 - LOOK.below / f.k;
     cam = cam === null ? target : cam + (target - cam) * Math.min(1, dt * 6);
@@ -798,7 +791,7 @@ return {
 {"name":"Mallow Tide"}
 </pre>
 </section>
-<script>window.GAMES = {"build":"mxdjwawr","shelf":"mallow-tide","url":"","canonMenu":"// The agent-pause menu: the canonical one. Every game keeps its own copy as menu.js and makes it its own:\n// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.\n// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See AGENTS.md, \"The pause menu\".\n// Change LOOK first; most games need nothing else.\nconst LOOK = {\n  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right\n  inset: 12,                  // px from the edges, or [top or bottom, left or right]\n  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'\n  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',\n  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',\n  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',\n};\nconst CSS = `\n.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};\n  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}\n.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}\n.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}\n.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}\n.am-icon.unread .am-dot{display:block}\n.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}\n@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}\n.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}\n.am-back.on{display:grid}\n.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;\n  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}\n.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}\n.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}\n.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}\n.am-go:disabled{opacity:.5;cursor:default}\n.am-log{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto} /* old lines get less room than typing a new ask */\n.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}\n.am-log p.me{margin-left:auto;background:${LOOK.accent}33}.am-log p.table{background:none;color:${LOOK.mute};font-size:14px;padding:2px 4px}\n.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}\n.am-ask{display:flex;gap:8px;align-items:flex-end}.am-ask textarea{flex:1;box-sizing:border-box;border:2px solid ${LOOK.line};border-radius:14px;padding:10px 12px;height:46px;max-height:68px;resize:none;overflow-y:auto;font:16px/22px ${LOOK.font};background:transparent;color:inherit} /* one line, two when the ask is long */\n.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}\n.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}`;\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nlet api, root, icon, back, isOpen = false, offs = [];\nfunction place(el) {\n  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);\n  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';\n  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';\n}\nconst working = () => !!(api.chat.working && api.chat.working()); // Claude is busy with an ask: the icon shows it\nfunction open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); const i = back.querySelector('.am-ask textarea'); if (i && matchMedia('(any-hover: hover)').matches) i.focus(); }\nfunction close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }\nfunction draw() {\n  // Redrawing must not lose what the player is typing.\n  const was = back.querySelector('.am-ask textarea'), typed = was ? was.value : '', focused = was && document.activeElement === was;\n  const g = api.game(), who = api.chat.who(), lines = api.chat.lines().slice(-30), items = api.items();\n  back.querySelector('.am-card').innerHTML =\n    '\u003cdiv>\u003ch2>' + esc(g.name) + '\u003c/h2>\u003cp class=\"am-sub\">' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '\u003c/p>\u003c/div>' +\n    '\u003cbutton class=\"am-go\" data-act=\"resume\">' + (api.guest ? 'Back to the table' : 'Resume') + '\u003c/button>' +\n    (who ? '\u003cdiv>\u003ch3>Talk to ' + esc(who.name) + '\u003c/h3>\u003cp class=\"am-sub\">' + esc(who.line || '') + '\u003c/p>\u003c/div>' +\n      '\u003cdiv class=\"am-log\" aria-live=\"polite\">' + lines.map((l) => '\u003cp class=\"' + l.from + '\">' + (l.options ? '\u003cb>' + esc(l.text) + '\u003c/b>\u003cspan class=\"am-opts\">' +\n        l.options.map((o, i) => '\u003cbutton class=\"am-go\" data-pick=\"' + l.id + ':' + i + '\">' + esc(o) + '\u003c/button>').join('') + '\u003c/span>' : esc(l.text)) + '\u003c/p>').join('') + '\u003c/div>' +\n      '\u003cform class=\"am-ask\">\u003ctextarea rows=\"1\" placeholder=\"' + esc(who.placeholder || 'Ask for any change') + '\"' + (api.chat.busy() ? ' disabled' : '') + '>\u003c/textarea>\u003cbutton class=\"am-go\"' + (api.chat.busy() ? ' disabled' : '') + '>Ask\u003c/button>\u003c/form>'\n      : lines.length ? '\u003cdiv class=\"am-log\">' + lines.slice(-5).map((l) => '\u003cp class=\"' + l.from + '\">' + esc(l.text) + '\u003c/p>').join('') + '\u003c/div>' : '') +\n    (items.length ? '\u003cdiv class=\"am-items\">' + items.map((m, i) => '\u003cbutton data-item=\"' + i + '\">' + esc(m.label) + (m.sub ? '\u003csmall>' + esc(m.sub) + '\u003c/small>' : '') + '\u003c/button>').join('') + '\u003c/div>' : '');\n  const log = back.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;\n  const now = back.querySelector('.am-ask textarea'); if (now && typed) { now.value = typed; fit(now); } if (now && focused) now.focus();\n}\n// The ask box grows from one line to two as the ask gets longer (it scrolls past that).\nfunction fit(t) { t.style.height = '46px'; t.style.height = Math.min(68, t.scrollHeight + 4) + 'px';\n}\nreturn {\n  mount(el, a) {\n    api = a; root = el;\n    root.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cbutton class=\"am-icon\" aria-label=\"Pause menu\">' +\n      (LOOK.icon === 'pause' ? '\u003cspan class=\"am-bars\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>' : esc(LOOK.icon)) + '\u003cspan class=\"am-dot\">\u003c/span>\u003c/button>\u003cdiv class=\"am-back\" role=\"dialog\" aria-label=\"Pause menu\">\u003cdiv class=\"am-card\">\u003c/div>\u003c/div>';\n    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);\n    icon.addEventListener('click', open);\n    back.addEventListener('click', (e) => {\n      if (e.target === back) return close();\n      const b = e.target.closest('button'); if (!b) return;\n      if (b.dataset.act === 'resume') close();\n      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }\n      else if (b.dataset.pick) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); }\n    });\n    back.addEventListener('submit', (e) => { e.preventDefault(); const i = back.querySelector('.am-ask textarea'), t = i.value.trim(); if (t) { i.value = ''; fit(i); api.chat.send(t); } });\n    back.addEventListener('input', (e) => { if (e.target.matches('.am-ask textarea')) fit(e.target); });\n    // With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter is a new line and Ask sends.\n    back.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.am-ask textarea') && matchMedia('(any-hover: hover)').matches) { e.preventDefault(); e.target.form.requestSubmit(); } });\n    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };\n    addEventListener('keydown', keys); offs.push(() => removeEventListener('keydown', keys));\n    offs.push(api.on('line', (l) => { if (l.options) open(); if (isOpen) draw(); else if (l.from !== 'me') icon.classList.add('unread'); }));\n    offs.push(api.on('update', () => { if (isOpen) draw(); icon.classList.toggle('working', working()); icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'); }));\n    offs.push(api.on('close', close));\n    icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu');\n  },\n  // The system asks before it swaps this menu for a new version, or before the game changes.\n  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },\n  open, close, isOpen: () => isOpen,\n};\n","games":[{"id":"mallow-tide","name":"Mallow Tide","parent":null,"version":{"n":9,"note":"Jumping squeezes you into a gap between a ledge and a ceiling (out of holes); Down drops off a wall at full speed and crouches on the ground; clearer help for agents","at":1796664615280,"scope":"rules"},"pieces":{},"fileList":["rules.js","view.js","menu.js","cartridge.json"]}]};
+<script>window.GAMES = {"build":"mxdk7m7d","shelf":"mallow-tide","url":"","canonMenu":"// The agent-pause menu: the canonical one. Every game keeps its own copy as menu.js and makes it its own:\n// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.\n// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See AGENTS.md, \"The pause menu\".\n// Change LOOK first; most games need nothing else.\nconst LOOK = {\n  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right\n  inset: 12,                  // px from the edges, or [top or bottom, left or right]\n  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'\n  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',\n  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',\n  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',\n};\nconst CSS = `\n.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};\n  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}\n.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}\n.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}\n.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}\n.am-icon.unread .am-dot{display:block}\n.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}\n@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}\n.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}\n.am-back.on{display:grid}\n.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;\n  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}\n.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}\n.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}\n.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}\n.am-go:disabled{opacity:.5;cursor:default}\n.am-log{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto} /* old lines get less room than typing a new ask */\n.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}\n.am-log p.me{margin-left:auto;background:${LOOK.accent}33}.am-log p.table{background:none;color:${LOOK.mute};font-size:14px;padding:2px 4px}\n.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}\n.am-ask{display:flex;gap:8px;align-items:flex-end}.am-ask textarea{flex:1;box-sizing:border-box;border:2px solid ${LOOK.line};border-radius:14px;padding:10px 12px;height:46px;max-height:68px;resize:none;overflow-y:auto;font:16px/22px ${LOOK.font};background:transparent;color:inherit} /* one line, two when the ask is long */\n.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}\n.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}`;\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nlet api, root, icon, back, isOpen = false, offs = [];\nfunction place(el) {\n  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);\n  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';\n  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';\n}\nconst working = () => !!(api.chat.working && api.chat.working()); // Claude is busy with an ask: the icon shows it\nfunction open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); const i = back.querySelector('.am-ask textarea'); if (i && matchMedia('(any-hover: hover)').matches) i.focus(); }\nfunction close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }\nfunction draw() {\n  // Redrawing must not lose what the player is typing.\n  const was = back.querySelector('.am-ask textarea'), typed = was ? was.value : '', focused = was && document.activeElement === was;\n  const g = api.game(), who = api.chat.who(), lines = api.chat.lines().slice(-30), items = api.items();\n  back.querySelector('.am-card').innerHTML =\n    '\u003cdiv>\u003ch2>' + esc(g.name) + '\u003c/h2>\u003cp class=\"am-sub\">' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '\u003c/p>\u003c/div>' +\n    '\u003cbutton class=\"am-go\" data-act=\"resume\">' + (api.guest ? 'Back to the table' : 'Resume') + '\u003c/button>' +\n    (who ? '\u003cdiv>\u003ch3>Talk to ' + esc(who.name) + '\u003c/h3>\u003cp class=\"am-sub\">' + esc(who.line || '') + '\u003c/p>\u003c/div>' +\n      '\u003cdiv class=\"am-log\" aria-live=\"polite\">' + lines.map((l) => '\u003cp class=\"' + l.from + '\">' + (l.options ? '\u003cb>' + esc(l.text) + '\u003c/b>\u003cspan class=\"am-opts\">' +\n        l.options.map((o, i) => '\u003cbutton class=\"am-go\" data-pick=\"' + l.id + ':' + i + '\">' + esc(o) + '\u003c/button>').join('') + '\u003c/span>' : esc(l.text)) + '\u003c/p>').join('') + '\u003c/div>' +\n      '\u003cform class=\"am-ask\">\u003ctextarea rows=\"1\" placeholder=\"' + esc(who.placeholder || 'Ask for any change') + '\"' + (api.chat.busy() ? ' disabled' : '') + '>\u003c/textarea>\u003cbutton class=\"am-go\"' + (api.chat.busy() ? ' disabled' : '') + '>Ask\u003c/button>\u003c/form>'\n      : lines.length ? '\u003cdiv class=\"am-log\">' + lines.slice(-5).map((l) => '\u003cp class=\"' + l.from + '\">' + esc(l.text) + '\u003c/p>').join('') + '\u003c/div>' : '') +\n    (items.length ? '\u003cdiv class=\"am-items\">' + items.map((m, i) => '\u003cbutton data-item=\"' + i + '\">' + esc(m.label) + (m.sub ? '\u003csmall>' + esc(m.sub) + '\u003c/small>' : '') + '\u003c/button>').join('') + '\u003c/div>' : '');\n  const log = back.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;\n  const now = back.querySelector('.am-ask textarea'); if (now && typed) { now.value = typed; fit(now); } if (now && focused) now.focus();\n}\n// The ask box grows from one line to two as the ask gets longer (it scrolls past that).\nfunction fit(t) { t.style.height = '46px'; t.style.height = Math.min(68, t.scrollHeight + 4) + 'px';\n}\nreturn {\n  mount(el, a) {\n    api = a; root = el;\n    root.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cbutton class=\"am-icon\" aria-label=\"Pause menu\">' +\n      (LOOK.icon === 'pause' ? '\u003cspan class=\"am-bars\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>' : esc(LOOK.icon)) + '\u003cspan class=\"am-dot\">\u003c/span>\u003c/button>\u003cdiv class=\"am-back\" role=\"dialog\" aria-label=\"Pause menu\">\u003cdiv class=\"am-card\">\u003c/div>\u003c/div>';\n    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);\n    icon.addEventListener('click', open);\n    back.addEventListener('click', (e) => {\n      if (e.target === back) return close();\n      const b = e.target.closest('button'); if (!b) return;\n      if (b.dataset.act === 'resume') close();\n      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }\n      else if (b.dataset.pick) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); }\n    });\n    back.addEventListener('submit', (e) => { e.preventDefault(); const i = back.querySelector('.am-ask textarea'), t = i.value.trim(); if (t) { i.value = ''; fit(i); api.chat.send(t); } });\n    back.addEventListener('input', (e) => { if (e.target.matches('.am-ask textarea')) fit(e.target); });\n    // With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter is a new line and Ask sends.\n    back.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.am-ask textarea') && matchMedia('(any-hover: hover)').matches) { e.preventDefault(); e.target.form.requestSubmit(); } });\n    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };\n    addEventListener('keydown', keys); offs.push(() => removeEventListener('keydown', keys));\n    offs.push(api.on('line', (l) => { if (l.options) open(); if (isOpen) draw(); else if (l.from !== 'me') icon.classList.add('unread'); }));\n    offs.push(api.on('update', () => { if (isOpen) draw(); icon.classList.toggle('working', working()); icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'); }));\n    offs.push(api.on('close', close));\n    icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu');\n  },\n  // The system asks before it swaps this menu for a new version, or before the game changes.\n  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },\n  open, close, isOpen: () => isOpen,\n};\n","games":[{"id":"mallow-tide","name":"Mallow Tide","parent":null,"version":{"n":11,"note":"A quiet moment at the start, then blocks come in from the top of your screen at their one steady speed; the water starts rising when the first block lands","at":1796665434616,"scope":"rules"},"pieces":{},"fileList":["rules.js","view.js","menu.js","cartridge.json"]}]};
 // The games' files are the plain-text blocks above (readable without running anything); the page reads them from there.
 for (const g of GAMES.games) { g.files = {}; for (const p of document.querySelectorAll('#game-files pre.src')) if (p.dataset.game === g.id) g.files[p.dataset.file] = p.textContent; }</script>
 <script src="trystero.js"></script>
@@ -1301,7 +1294,10 @@ ST.add('draw-web', (ST) => {
   document.addEventListener('keydown', (e) => {
     // Escape closes a system page first (back to the game's menu), before the menu sees it.
     if (e.key === 'Escape' && $('#drawer').classList.contains('on')) { e.preventDefault(); e.stopPropagation(); $('#drawer').classList.remove('on'); return; }
-    if (e.target.closest('input,select,textarea') || ST.menuOpen || !view || !view.keys) return;
+    if (e.target.closest('input,select,textarea') || ST.menuOpen) return;
+    // Any key picks up a paused real-time game (the 3, 2, 1 after a change), not only the game's own keys. Modifier keys alone don't.
+    if (!e.repeat && startable() && !/^(Escape|Shift|Control|Alt|Meta|Tab|CapsLock|Fn|OS)$/.test(e.key)) { if (!view || !view.keys || !(view.keys[e.key] || view.keys[e.key.toLowerCase()])) { if (e.key === ' ') e.preventDefault(); ST.input(null); return; } }
+    if (!view || !view.keys) return;
     const k = view.keys[e.key] || view.keys[e.key.toLowerCase()];
     if (k) { e.preventDefault(); ST.input(k[1], k[0]); if (!e.repeat && startable()) ST.input(null); } else if (e.key === ' ') ST.input(null);
   });
@@ -1465,18 +1461,24 @@ ST.add('files', (ST) => {
   T.on('boot', () => {
     const snap = ls.get('st.table', null);
     if (!snap || Date.now() - snap.at > 12 * 3600e3 || !ST.games[snap.game] || /^#join-/.test(location.hash) || snap.over) return;
+    // The page never shows a fresh game on its way back: the stage stays blank until it holds the moment (or the fresh game a
+    // change asked for), so nothing flashes and nothing jumps.
+    const stage = typeof document !== 'undefined' && document.getElementById('stage');
+    if (stage) stage.style.visibility = 'hidden';
     ST.play(snap.game);
     ST.resumed = snap;
-    ST.landing = land(snap).finally(() => { ST.landing = null; save(); ST.redraw && ST.redraw(); });
+    ST.landing = land(snap).finally(() => { if (stage) stage.style.visibility = ''; ST.landing = null; save(); ST.redraw && ST.redraw(); });
   });
   async function land(snap) {
     const game = ST.games[snap.game], same = snap.build === buildOf(game.files), clock = T.rules.meta.clock;
+    const stage = typeof document !== 'undefined' && document.getElementById('stage');
     const back = (state, line) => {
       T.restore({ ...snap, state });
       if (clock === 'tick') { T.changedWhilePaused = true; T.pickup = line; }
+      if (stage) stage.style.visibility = ''; // the moment is in: show it
     };
     if (same) { // the same build: just the page coming back
-      T.setLoading('Back where you were'); await wait(700); back(snap.state, 'Back where you left off. Tap to go on (3, 2, 1)'); T.setLoading(null); return;
+      back(snap.state, 'Back where you left off. Tap to go on (3, 2, 1)'); T.setLoading('Back where you were'); await wait(700); T.setLoading(null); return;
     }
     // A new build: check it against the moment in play before it gets the moment.
     T.setLoading('Changing the game… checking it first'); await wait(400);
@@ -1493,7 +1495,7 @@ ST.add('files', (ST) => {
       T.setLoading((note ? note + '. ' : '') + (res.ok ? 'Checked and in. Same spot, same moment.' : 'In, though one check failed. Same spot, same moment.')); await wait(res.ok ? 1300 : 2000);
       ST.say((note ? '"' + note + '" is in' : 'A new version is in') + (res.ok ? (rulesSame ? ' (looks only).' : '.') + ' Same spot, same moment.' : ', but it failed a check (' + why + '). Your game carried over; ask Claude to look at it.'));
     } else {
-      T.newGame();
+      T.newGame(); if (stage) stage.style.visibility = '';
       T.setLoading("This change can't carry the game in progress, so a fresh game started."); await wait(2200);
       ST.say((note ? '"' + note + '" is in, but it' : 'A new version is in, but it') + " couldn't carry the game you were playing (" + (why || 'a check failed') + '), so a fresh game started.');
     }
