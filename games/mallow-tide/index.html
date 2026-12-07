@@ -997,7 +997,7 @@ return {
 {"name":"Mallow Tide"}
 </pre>
 </section>
-<script>window.GAMES = {"build":"mxdocitl","shelf":"mallow-tide","url":"","canonMenu":"// The agent-pause menu: the canonical one. Every game keeps its own copy as menu.js and makes it its own:\n// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.\n// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See AGENTS.md, \"The pause menu\".\n// Change LOOK first; most games need nothing else.\nconst LOOK = {\n  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right\n  inset: 12,                  // px from the edges, or [top or bottom, left or right]\n  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'\n  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',\n  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',\n  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',\n};\nconst CSS = `\n.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};\n  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}\n.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}\n.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}\n.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}\n.am-icon.unread .am-dot{display:block}\n.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}\n@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}\n.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}\n.am-back.on{display:grid}\n.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;\n  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}\n.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}\n.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}\n.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}\n.am-go:disabled{opacity:.5;cursor:default}\n.am-log{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto} /* old lines get less room than typing a new ask */\n.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}\n.am-log p.me{margin-left:auto;background:${LOOK.accent}33}.am-log p.table{background:none;color:${LOOK.mute};font-size:14px;padding:2px 4px}\n.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}\n.am-ask{display:flex;gap:8px;align-items:flex-end}.am-ask textarea{flex:1;box-sizing:border-box;border:2px solid ${LOOK.line};border-radius:14px;padding:10px 12px;height:46px;max-height:68px;resize:none;overflow-y:auto;font:16px/22px ${LOOK.font};background:transparent;color:inherit} /* one line, two when the ask is long */\n.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}\n.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}`;\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nlet api, root, icon, back, isOpen = false, offs = [];\nfunction place(el) {\n  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);\n  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';\n  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';\n}\nconst working = () => !!(api.chat.working && api.chat.working()); // Claude is busy with an ask: the icon shows it\nfunction open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); const i = back.querySelector('.am-ask textarea'); if (i && matchMedia('(any-hover: hover)').matches) i.focus(); }\nfunction close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }\nfunction draw() {\n  // Redrawing must not lose what the player is typing.\n  const was = back.querySelector('.am-ask textarea'), typed = was ? was.value : '', focused = was && document.activeElement === was;\n  const g = api.game(), who = api.chat.who(), lines = api.chat.lines().slice(-30), items = api.items();\n  back.querySelector('.am-card').innerHTML =\n    '\u003cdiv>\u003ch2>' + esc(g.name) + '\u003c/h2>\u003cp class=\"am-sub\">' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '\u003c/p>\u003c/div>' +\n    '\u003cbutton class=\"am-go\" data-act=\"resume\">' + (api.guest ? 'Back to the table' : 'Resume') + '\u003c/button>' +\n    (who ? '\u003cdiv>\u003ch3>Talk to ' + esc(who.name) + '\u003c/h3>\u003cp class=\"am-sub\">' + esc(who.line || '') + '\u003c/p>\u003c/div>' +\n      '\u003cdiv class=\"am-log\" aria-live=\"polite\">' + lines.map((l) => '\u003cp class=\"' + l.from + '\">' + (l.options ? '\u003cb>' + esc(l.text) + '\u003c/b>\u003cspan class=\"am-opts\">' +\n        l.options.map((o, i) => '\u003cbutton class=\"am-go\" data-pick=\"' + l.id + ':' + i + '\">' + esc(o) + '\u003c/button>').join('') + '\u003c/span>' : esc(l.text)) + '\u003c/p>').join('') + '\u003c/div>' +\n      '\u003cform class=\"am-ask\">\u003ctextarea rows=\"1\" placeholder=\"' + esc(who.placeholder || 'Ask for any change') + '\"' + (api.chat.busy() ? ' disabled' : '') + '>\u003c/textarea>\u003cbutton class=\"am-go\"' + (api.chat.busy() ? ' disabled' : '') + '>Ask\u003c/button>\u003c/form>'\n      : '') + // No one to talk to (a plain page): no chat box and no notes from the table.\n    (items.length ? '\u003cdiv class=\"am-items\">' + items.map((m, i) => '\u003cbutton data-item=\"' + i + '\">' + esc(m.label) + (m.sub ? '\u003csmall>' + esc(m.sub) + '\u003c/small>' : '') + '\u003c/button>').join('') + '\u003c/div>' : '');\n  const log = back.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;\n  const now = back.querySelector('.am-ask textarea'); if (now && typed) { now.value = typed; fit(now); } if (now && focused) now.focus();\n}\n// The ask box grows from one line to two as the ask gets longer (it scrolls past that).\nfunction fit(t) { t.style.height = '46px'; t.style.height = Math.min(68, t.scrollHeight + 4) + 'px';\n}\nreturn {\n  mount(el, a) {\n    api = a; root = el;\n    root.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cbutton class=\"am-icon\" aria-label=\"Pause menu\">' +\n      (LOOK.icon === 'pause' ? '\u003cspan class=\"am-bars\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>' : esc(LOOK.icon)) + '\u003cspan class=\"am-dot\">\u003c/span>\u003c/button>\u003cdiv class=\"am-back\" role=\"dialog\" aria-label=\"Pause menu\">\u003cdiv class=\"am-card\">\u003c/div>\u003c/div>';\n    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);\n    icon.addEventListener('click', open);\n    back.addEventListener('click', (e) => {\n      if (e.target === back) return close();\n      const b = e.target.closest('button'); if (!b) return;\n      if (b.dataset.act === 'resume') close();\n      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }\n      else if (b.dataset.pick) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); }\n    });\n    back.addEventListener('submit', (e) => { e.preventDefault(); const i = back.querySelector('.am-ask textarea'), t = i.value.trim(); if (t) { i.value = ''; fit(i); api.chat.send(t); } });\n    back.addEventListener('input', (e) => { if (e.target.matches('.am-ask textarea')) fit(e.target); });\n    // With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter is a new line and Ask sends.\n    back.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.am-ask textarea') && matchMedia('(any-hover: hover)').matches) { e.preventDefault(); e.target.form.requestSubmit(); } });\n    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };\n    addEventListener('keydown', keys); offs.push(() => removeEventListener('keydown', keys));\n    offs.push(api.on('line', (l) => { if (l.options) open(); if (isOpen) draw(); else if (l.from !== 'me' && api.chat.who()) icon.classList.add('unread'); }));\n    offs.push(api.on('update', () => { if (isOpen) draw(); icon.classList.toggle('working', working()); icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'); }));\n    offs.push(api.on('close', close));\n    icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu');\n  },\n  // The system asks before it swaps this menu for a new version, or before the game changes.\n  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },\n  open, close, isOpen: () => isOpen,\n};\n","games":[{"id":"mallow-tide","name":"Mallow Tide","parent":null,"version":{"n":17,"note":"Shut in by blocks with no way out, a marshmallow holds its breath (puffed pink cheeks, turning blue, worried dots) and runs out of air after about 2.5 s; its little ghost floats away","at":1796672381909,"scope":"rules"},"pieces":{},"fileList":["rules.js","view.js","menu.js","cartridge.json"]}]};
+<script>window.GAMES = {"build":"mxds0jay","shelf":"mallow-tide","url":"","canonMenu":"// The agent-pause menu: the canonical one. Every game keeps its own copy as menu.js and makes it its own:\n// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.\n// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See AGENTS.md, \"The pause menu\".\n// The talking-to-Claude part (the lines, the ask box, sending) is the shared piece pieces/menu-chat.js; everything else is here.\n// Change LOOK first; most games need nothing else.\nconst LOOK = {\n  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right\n  inset: 12,                  // px from the edges, or [top or bottom, left or right]\n  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'\n  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',\n  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',\n  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',\n};\nconst CSS = `\n.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};\n  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}\n.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}\n.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}\n.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}\n.am-icon.unread .am-dot{display:block}\n.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}\n@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}\n.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}\n.am-back.on{display:grid}\n.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;\n  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}\n.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}\n.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}\n.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}\n.am-go:disabled{opacity:.5;cursor:default}\n.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}\n.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}` + pieces['menu-chat'].css(LOOK);\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nlet api, chat, root, icon, back, isOpen = false, offs = [];\nfunction place(el) {\n  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);\n  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';\n  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';\n}\nfunction open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); chat.focus(); }\nfunction close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }\nfunction draw() {\n  const g = api.game(), items = api.items();\n  chat.keep(() => { // redrawing must not lose what the player is typing\n    back.querySelector('.am-card').innerHTML =\n      '\u003cdiv>\u003ch2>' + esc(g.name) + '\u003c/h2>\u003cp class=\"am-sub\">' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (chat.working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '\u003c/p>\u003c/div>' +\n      '\u003cbutton class=\"am-go\" data-act=\"resume\">' + (api.guest ? 'Back to the table' : 'Resume') + '\u003c/button>' +\n      chat.html() + // nothing on a page with no one to talk to\n      (items.length ? '\u003cdiv class=\"am-items\">' + items.map((m, i) => '\u003cbutton data-item=\"' + i + '\">' + esc(m.label) + (m.sub ? '\u003csmall>' + esc(m.sub) + '\u003c/small>' : '') + '\u003c/button>').join('') + '\u003c/div>' : '');\n  });\n}\nreturn {\n  mount(el, a) {\n    api = a; root = el;\n    root.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cbutton class=\"am-icon\" aria-label=\"Pause menu\">' +\n      (LOOK.icon === 'pause' ? '\u003cspan class=\"am-bars\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>' : esc(LOOK.icon)) + '\u003cspan class=\"am-dot\">\u003c/span>\u003c/button>\u003cdiv class=\"am-back\" role=\"dialog\" aria-label=\"Pause menu\">\u003cdiv class=\"am-card\">\u003c/div>\u003c/div>';\n    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);\n    chat = pieces['menu-chat'](api, back); offs.push(chat.wire());\n    icon.addEventListener('click', open);\n    back.addEventListener('click', (e) => {\n      if (e.target === back) return close();\n      const b = e.target.closest('button'); if (!b) return;\n      if (b.dataset.act === 'resume') close();\n      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }\n    });\n    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };\n    addEventListener('keydown', keys); offs.push(() => removeEventListener('keydown', keys));\n    offs.push(api.on('line', (l) => { if (chat.opens(l)) open(); if (isOpen) draw(); else if (chat.marks(l)) icon.classList.add('unread'); }));\n    offs.push(api.on('update', () => { if (isOpen) draw(); icon.classList.toggle('working', chat.working()); icon.setAttribute('aria-label', chat.label()); }));\n    offs.push(api.on('close', close));\n    icon.setAttribute('aria-label', chat.label());\n  },\n  // The system asks before it swaps this menu for a new version, or before the game changes.\n  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },\n  open, close, isOpen: () => isOpen,\n};\n","canonPieces":{"menu-chat":"// Piece: the chat workings of a pause menu, shared so every menu doesn't carry its own copy. A game's menu.js keeps what makes it\n// its own (LOOK, where the icon sits, the card, Resume, the items, extras) and hands the talking-to-Claude part to this:\n//   const Chat = pieces['menu-chat'];              // list \"menu-chat\" under \"pieces\" in cartridge.json\n//   Chat.css(LOOK)                                 // styles for the chat: add to the menu's own CSS (uses LOOK.font, line, mute, accent)\n//   chat = Chat(api, el)                           // in mount: el is the element the menu's card lives in\n//   chat.html()                                    // the chat block for the card; '' when nobody can chat (a plain page shows no box)\n//   chat.keep(() => { card.innerHTML = ... })      // redraw the card without losing what is being typed\n//   chat.wire()                                    // once, after mount: sending, option buttons, Enter. Returns a function that undoes it\n//   chat.focus(), chat.working(), chat.label(), chat.marks(line), chat.opens(line)\n// Buttons use the menu's own .am-go class. Change this file only in ways the menus already using it survive.\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nconst keyboard = () => typeof matchMedia === 'function' && matchMedia('(any-hover: hover)').matches;\n// The ask box grows from one line to two as the ask gets longer (it scrolls past that).\nconst fit = (t) => { t.style.height = '46px'; t.style.height = Math.min(68, t.scrollHeight + 4) + 'px'; };\nfunction Chat(api, el) {\n  const box = () => el.querySelector('.am-ask textarea');\n  const working = () => !!(api.chat.working && api.chat.working()); // Claude is busy with an ask: the icon can show it\n  return {\n    working,\n    html() {\n      const who = api.chat.who(); if (!who) return ''; // no one to talk to: no chat box and no notes from the table\n      const lines = api.chat.lines().slice(-30), busy = api.chat.busy();\n      return '\u003cdiv>\u003ch3>Talk to ' + esc(who.name) + '\u003c/h3>\u003cp class=\"am-sub\">' + esc(who.line || '') + '\u003c/p>\u003c/div>' +\n        '\u003cdiv class=\"am-log\" aria-live=\"polite\">' + lines.map((l) => '\u003cp class=\"' + l.from + '\">' + (l.options ? '\u003cb>' + esc(l.text) + '\u003c/b>\u003cspan class=\"am-opts\">' +\n          l.options.map((o, i) => '\u003cbutton class=\"am-go\" data-pick=\"' + l.id + ':' + i + '\">' + esc(o) + '\u003c/button>').join('') + '\u003c/span>' : esc(l.text)) + '\u003c/p>').join('') + '\u003c/div>' +\n        '\u003cform class=\"am-ask\">\u003ctextarea rows=\"1\" placeholder=\"' + esc(who.placeholder || 'Ask for any change') + '\"' + (busy ? ' disabled' : '') + '>\u003c/textarea>\u003cbutton class=\"am-go\"' + (busy ? ' disabled' : '') + '>Ask\u003c/button>\u003c/form>';\n    },\n    keep(draw) {\n      const was = box(), typed = was ? was.value : '', focused = was && document.activeElement === was;\n      draw();\n      const log = el.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;\n      const now = box(); if (now && typed) { now.value = typed; fit(now); } if (now && focused) now.focus();\n    },\n    wire() {\n      const click = (e) => { const b = e.target.closest && e.target.closest('button[data-pick]'); if (b) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); } };\n      const submit = (e) => { if (!e.target.matches('.am-ask')) return; e.preventDefault(); const i = box(), t = i.value.trim(); if (t) { i.value = ''; fit(i); api.chat.send(t); } };\n      const input = (e) => { if (e.target.matches('.am-ask textarea')) fit(e.target); };\n      // With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter is a new line and Ask sends.\n      const keydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.am-ask textarea') && keyboard()) { e.preventDefault(); e.target.form.requestSubmit(); } };\n      const on = { click, submit, input, keydown };\n      for (const k in on) el.addEventListener(k, on[k]);\n      return () => { for (const k in on) el.removeEventListener(k, on[k]); };\n    },\n    focus() { const i = box(); if (i && keyboard()) i.focus(); },                    // with a keyboard, the cursor starts in the ask box\n    label: () => (api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'), // what the icon says to a screen reader\n    marks: (l) => l.from !== 'me' && !!api.chat.who(),                               // a new line the player hasn't seen: mark the icon\n    opens: (l) => !!l.options,                                                       // Claude asked a question: open the menu\n  };\n}\nChat.css = (L) => `\n.am-log{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto} /* old lines get less room than typing a new ask */\n.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}\n.am-log p.me{margin-left:auto;background:${L.accent}33}.am-log p.table{background:none;color:${L.mute};font-size:14px;padding:2px 4px}\n.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}\n.am-ask{display:flex;gap:8px;align-items:flex-end}.am-ask textarea{flex:1;box-sizing:border-box;border:2px solid ${L.line};border-radius:14px;padding:10px 12px;height:46px;max-height:68px;resize:none;overflow-y:auto;font:16px/22px ${L.font};background:transparent;color:inherit} /* one line, two when the ask is long */`;\nreturn Chat;\n"},"games":[{"id":"mallow-tide","name":"Mallow Tide","parent":null,"version":{"n":17,"note":"Shut in by blocks with no way out, a marshmallow holds its breath (puffed pink cheeks, turning blue, worried dots) and runs out of air after about 2.5 s; its little ghost floats away","at":1796672381909,"scope":"rules"},"pieces":{},"fileList":["rules.js","view.js","menu.js","cartridge.json"]}]};
 // The games' files are the plain-text blocks above (readable without running anything); the page reads them from there.
 for (const g of GAMES.games) { g.files = {}; for (const p of document.querySelectorAll('#game-files pre.src')) if (p.dataset.game === g.id) g.files[p.dataset.file] = p.textContent; }</script>
 <script src="trystero.js"></script>
@@ -1476,9 +1476,9 @@ ST.add('draw-web', (ST) => {
       const seat = ST.viewSeat ? ST.viewSeat() : 0, over = T.over();
       obs = T.observe(seat);
       info = { seat, canAct: !over && !T.loading && T.legal(seat).length > 0, isHost: true, over, names: T.seats.map((s) => s.name), here: T.seats.map((s, i) => (s.kind === 'local' ? i : -1)).filter((i) => i >= 0) };
-      status = over ? over.text : T.rules.meta.clock === 'tick' ? (T.paused ? 'Paused' : 'Playing') : turnText();
+      status = over ? over.text : T.rules.meta.clock === 'tick' ? (T.paused && !ST.autoplay ? 'Paused' : 'Playing') : turnText(); // Claude playing (autoplay.js) pauses between its moves: still "Playing" to the watcher
     }
-    $('#start').hidden = !(!ST.remote && !ST.menuOpen && T.rules && T.rules.meta.clock === 'tick' && T.paused && !T.over() && !T.loading);
+    $('#start').hidden = !(!ST.remote && !ST.menuOpen && !ST.autoplay && T.rules && T.rules.meta.clock === 'tick' && T.paused && !T.over() && !T.loading);
     $('#start').textContent = T.changedWhilePaused ? T.pickup || 'Tap to go on (3, 2, 1)' : 'Tap to start'; // after a change, a reload or a hidden page: picking up counts 3, 2, 1
     lastStatus = status || '';
     if (info) info.status = lastStatus; // the game's view shows it where it likes
@@ -1636,7 +1636,27 @@ ST.add('files', (ST) => {
   // so a paused or closed game costs nothing (no music, no fans). It wakes when play starts again or the page comes back.
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && window.requestAnimationFrame) {
     const sounds = new Set(), muted = new Set(), raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
-    for (const k of ['AudioContext', 'webkitAudioContext']) { const C = window[k]; if (typeof C === 'function') try { window[k] = class extends C { constructor(...a) { super(...a); sounds.add(this); } }; } catch (e) {} }
+    // Sound on/off: every game that makes sound gets one switch in its pause menu, remembered per game on this device. Off keeps
+    // every sound the game made suspended (and refuses to wake it); the game needs no code for it. A game that brings its own
+    // switch says "sound": "own" in cartridge.json and gets no second one.
+    const wanted = new Set(); // sounds that would be playing if the switch were on
+    const soundKey = () => 'st.sound.' + (ST.menuApi ? ST.menuApi.game().id : T.game ? T.game.id : '');
+    const soundPref = () => { try { return localStorage.getItem(soundKey()); } catch (e) { return null; } };
+    const soundOff = () => soundPref() === 'off';
+    const ownSwitch = () => { try { return JSON.parse((T.game && T.game.files['cartridge.json']) || '{}').sound === 'own'; } catch (e) { return false; } };
+    const setSound = (on) => {
+      try { localStorage.setItem(soundKey(), on ? 'on' : 'off'); } catch (e) {}
+      if (!on) { for (const c of sounds) if (c.state === 'running') { wanted.add(c); c.suspend().catch(() => {}); } }
+      else { for (const c of wanted) if (!asleep) c.resume().catch(() => {}); else muted.add(c); wanted.clear(); }
+      if (ST.menuUpdate) ST.menuUpdate();
+    };
+    const heard = (c) => { sounds.add(c); if (soundPref() == null && !ownSwitch()) try { localStorage.setItem(soundKey(), 'on'); } catch (e) {} }; // this game makes sound: its menu shows the switch from now on
+    for (const k of ['AudioContext', 'webkitAudioContext']) { const C = window[k]; if (typeof C === 'function') try { window[k] = class extends C {
+      constructor(...a) { super(...a); heard(this); if (soundOff() && !ownSwitch()) { wanted.add(this); super.suspend().catch(() => {}); } } // born quiet while the switch is off
+      resume() { if (soundOff() && !ownSwitch()) { wanted.add(this); return Promise.resolve(); } return super.resume(); }
+    }; } catch (e) {} }
+    ST.sound = { on: () => !soundOff(), set: setSound };
+    ST.menu.push({ get label() { return 'Sound: ' + (soundOff() ? 'off' : 'on'); }, when: () => !ownSwitch() && (sounds.size > 0 || soundPref() != null), run: () => setSound(soundOff()) });
     // Held frames: while asleep, a game's requestAnimationFrame waits instead of drawing.
     let asleep = false, held = new Map(), nextId = 1e9;
     window.requestAnimationFrame = (fn) => { if (!asleep) return raf(fn); const id = nextId++; held.set(id, fn); return id; };
@@ -1844,12 +1864,13 @@ ST.add('menu-host', (ST) => {
     if (menu && menu.unmount) try { menu.unmount(); } catch (e) { console.error('menu unmount', e); }
     menu = null; layer.innerHTML = ''; for (const s of Object.values(subs)) s.clear();
     menuSrc = src;
-    const canon = window.GAMES.canonMenu;
-    try { menu = Core.compileMenu(src || canon, T.pieces); menu.mount(layer, api); }
+    // The canonical menu leans on shared pieces (its chat workings): the page carries those for it, whatever the game lists.
+    const canon = window.GAMES.canonMenu, spare = () => Core.compilePieces(window.GAMES.canonPieces || {});
+    try { menu = Core.compileMenu(src || canon, src ? T.pieces : { ...spare(), ...T.pieces }); menu.mount(layer, api); }
     catch (e) {
       console.error('menu', e);
       layer.innerHTML = ''; for (const s of Object.values(subs)) s.clear();
-      menu = Core.compileMenu(canon, {}); menu.mount(layer, api);
+      menu = Core.compileMenu(canon, spare()); menu.mount(layer, api);
       if (src) ST.say("This game's pause menu didn't load (" + e.message + '), so the spare one is standing in. Ask Claude to fix it.');
     }
   };
@@ -2393,6 +2414,8 @@ ST.add('webmcp', (ST) => {
     return { seat: k, obs, text, over: T.over(), paused: T.paused, loading: T.loading || null, canAct: !T.over() && !T.loading && T.legal(k).length > 0 };
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, Math.max(0, Math.min(ms | 0, 10000))));
+  // At your own pace: run a paused real-time game for ms, then pause it again, so an agent can think as long as it likes between moves.
+  const slice = async (ms) => { if (guest() || T.rules.meta.clock !== 'tick') return wait(ms); if (T.paused && !ST.menuOpen && !T.loading) T.resume(); await wait(ms); if (!T.over()) T.pause(); };
   let told = false;
   const tell = () => { if (told) return; told = true; ST.say && ST.say('An agent is using this game through WebMCP.', false, 'table'); };
   const R = { readOnlyHint: true }, BIG = { consequentialHint: true };
@@ -2401,25 +2424,25 @@ ST.add('webmcp', (ST) => {
       description: "What is on this table: the game, its seats (who plays each: 'local' = this screen or you, 'bot' = the computer, 'remote' = a guest elsewhere, 'open'), the clock ('tick' = real time at tickHz, 'turn' = turn-based), whether it is paused or over, sample inputs the game's view sends, and whether this page is a guest at someone else's table. Start here.",
       execute: () => ({ game: T.game.id, name: T.game.name, clock: meta().clock, tickHz: meta().tickHz, seats: guest() ? null : T.seats.map((s, i) => ({ seat: i, name: s.name, plays: s.kind, nick: s.nick || undefined })),
         guest: guest() ? { seat: mySeat() } : false, paused: T.paused, over: guest() ? null : T.over(), hosting: ST.hosting ? { code: ST.hosting.code } : null, sampleInputs: sampleInputs(),
-        how: 'take_seat, then look and move. In a tick game the table keeps running between your calls: a move holds until you send another, so prefer moves that name a target over moves that steer.' }) },
+        how: 'take_seat, then look and move. In a tick game the table keeps running between your calls: a move holds until you send another, so prefer moves that name a target over moves that steer. Or play at your own pace: move with then_wait_ms and pause_after: true runs the game just that long and pauses it again, so it waits while you think.' }) },
     { name: 'look', annotations: R, inputSchema: { type: 'object', properties: { seat: { type: 'number', description: 'Which seat to look from. Default: your seat.' } } },
       description: 'What one seat sees right now (only what that seat may know), plus whether the game is over, paused, and whether that seat can act.',
       execute: ({ seat }) => look(seat) },
     { name: 'legal_moves', annotations: R, inputSchema: { type: 'object', properties: { seat: { type: 'number' } } },
       description: 'Every move the seat may make now, exactly as move takes it. Over the network only these are accepted.',
       execute: ({ seat }) => { if (guest()) return { seat: mySeat(), moves: sampleInputs(), note: 'A guest sees sample inputs; the host checks each move.' }; const k = seatOf(seat); return { seat: k, moves: T.legal(k) }; } },
-    { name: 'move', inputSchema: { type: 'object', properties: { seat: { type: 'number' }, input: { description: 'One move, as legal_moves lists it.' }, then_wait_ms: { type: 'number', description: 'Optional: wait this long (at most 10000) and return a fresh look.' } }, required: ['input'] },
+    { name: 'move', inputSchema: { type: 'object', properties: { seat: { type: 'number' }, input: { description: 'One move, as legal_moves lists it.' }, then_wait_ms: { type: 'number', description: 'Optional: wait this long (at most 10000) and return a fresh look.' }, pause_after: { type: 'boolean', description: 'With then_wait_ms in a real-time game: run the game only that long, then pause it again (play at your own pace). Not for a guest.' } }, required: ['input'] },
       description: 'Make one move for a seat this page plays (take_seat first if the computer has it). Starts a paused real-time game. Returns a fresh look.',
-      execute: async ({ seat, input, then_wait_ms }) => { tell();
+      execute: async ({ seat, input, then_wait_ms, pause_after }) => { tell();
         if (typeof input === 'string') { try { input = JSON.parse(input); } catch (e) {} }
         if (guest()) ST.remote.send(input);
         else { const k = seatOf(seat); if (T.seats[k].kind !== 'local') throw new Error(T.seats[k].name + ' is played by ' + T.seats[k].kind + '; take_seat first');
-          if (T.rules.meta.clock === 'tick' && T.paused && !ST.menuOpen && !T.loading) T.resume(); T.send(k, input); }
-        if (then_wait_ms) await wait(then_wait_ms);
+          if (T.rules.meta.clock === 'tick' && T.paused && !ST.menuOpen && !T.loading && !pause_after) T.resume(); T.send(k, input); }
+        if (then_wait_ms) await (pause_after ? slice(then_wait_ms) : wait(then_wait_ms));
         return look(seat); } },
-    { name: 'wait', annotations: R, inputSchema: { type: 'object', properties: { ms: { type: 'number', description: 'At most 10000.' }, seat: { type: 'number' } }, required: ['ms'] },
+    { name: 'wait', annotations: R, inputSchema: { type: 'object', properties: { ms: { type: 'number', description: 'At most 10000.' }, seat: { type: 'number' }, pause_after: { type: 'boolean', description: 'Real-time game: run it just this long, then pause it again.' } }, required: ['ms'] },
       description: 'Let the game run for a while (real-time games) or wait for the other player, then look again.',
-      execute: async ({ ms, seat }) => { await wait(ms); return look(seat); } },
+      execute: async ({ ms, seat, pause_after }) => { await (pause_after ? slice(ms) : wait(ms)); return look(seat); } },
     { name: 'take_seat', inputSchema: { type: 'object', properties: { seat: { type: 'number' }, who: { type: 'string', enum: ['me', 'computer'] } }, required: ['seat'] },
       description: "Play a seat yourself ('me', the default) or hand it to the computer. A seat a guest is playing can't be taken. Not for a guest page.",
       execute: ({ seat, who = 'me' }) => { tell(); if (guest()) throw new Error('a guest plays the seat the host gave it');
@@ -2448,6 +2471,130 @@ ST.add('webmcp', (ST) => {
   const stop = new AbortController();
   Promise.all(tools.map((t) => { const def = { ...t }; if (!def.annotations) delete def.annotations; return mc.registerTool(def, { signal: stop.signal }); }))
     .then(() => { ST.webmcp.registered = true; }, (e) => { ST.webmcp.error = String(e && e.message || e); });
+});
+
+// Module: watch Claude play. On a page that can ask Claude (claude.ai's sample), the pause menu offers "Watch Claude play":
+// a fast model plays this screen's seat a few rounds, right here, while the player watches, then says what it noticed in the
+// menu's chat. It reads what the seat sees (the view's text() when there is one, else the observation) and picks from the
+// legal moves, one decision at a time. A real-time game runs a short slice after each move and waits, paused, while the
+// model thinks. A tap, a key or opening the menu hands the game back to the player.
+ST.add('autoplay', (ST) => {
+  const T = ST.table;
+  const ROUNDS = 3, PICK = { min: 150, max: 1200, usual: 450 };
+  let run = null; // {stop, steps, rounds}
+  const sampleOk = () => !!(ST.cap && ST.cap.sample);
+  const mine = () => T.seats.findIndex((s) => s.kind === 'local');
+  ST.autoplay = false;
+
+  // On screen while it plays: what the model is doing and why, and how to take over.
+  let cap = null, tag = null;
+  function show(text) {
+    if (typeof document === 'undefined') return;
+    if (!cap) {
+      const css = document.createElement('style');
+      css.textContent = '#ap-cap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;max-width:min(92vw,520px);font:600 15px/1.3 system-ui,sans-serif;color:#fff;background:rgba(17,17,17,.88);border-radius:12px;padding:8px 12px;pointer-events:none}' +
+        '#ap-tag{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:40;font:700 12px/1.2 system-ui,sans-serif;color:#111;background:#fff;border:2px solid #111;border-radius:10px;padding:5px 9px;pointer-events:none;white-space:nowrap}' +
+        '#ap-cap:empty,#ap-tag:empty{display:none}';
+      document.head.append(css);
+      cap = document.createElement('div'); cap.id = 'ap-cap'; tag = document.createElement('div'); tag.id = 'ap-tag';
+      document.body.append(cap, tag);
+    }
+    cap.textContent = text || '';
+  }
+  const label = (r) => { if (tag) tag.textContent = r ? 'Claude is playing · round ' + r + ' of ' + ROUNDS + ' · tap to take over' : ''; };
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const picture = (seat) => {
+    const obs = T.observe(seat);
+    try { const v = Core.compileView(T.game.files['view.js'], T.pieces); if (v.text) return v.text(obs); } catch (e) {}
+    return JSON.stringify(obs).slice(0, 6000);
+  };
+
+  async function decide(seat, recent) {
+    const legal = T.legal(seat), tick = T.rules.meta.clock === 'tick';
+    const prompt = 'You are playing the browser game "' + T.game.name + '" yourself, right now, while its owner watches. Play to do well, and notice what it is like to play.\n\n' +
+      'What you see:\n' + picture(seat) + '\n\n' +
+      (recent.length ? 'Your last moves (oldest first): ' + recent.map((r) => JSON.stringify(r.move) + ' "' + r.why + '"' + (r.after ? ' -> ' + r.after : '')).join('; ') + '\n\n' : '') +
+      'Legal moves, pick exactly one of these: ' + JSON.stringify(legal) + '\n\n' +
+      (tick ? 'The game is real time: after your move it runs for ms milliseconds (' + PICK.min + ' to ' + PICK.max + ') and waits for your next move. The move holds until you send another.\n' : '') +
+      'Answer with JSON only: {"move": <one legal move>, ' + (tick ? '"ms": <number>, ' : '') + '"why": "<what you are doing, at most 10 words, for the watcher>"}';
+    const r = await ST.cap.sample.json(prompt, { modelTier: 'quick', cache: false });
+    let move = r && r.move;
+    if (typeof move === 'string') { try { move = JSON.parse(move); } catch (e) {} }
+    const ok = legal.find((l) => Core.same(l, move));
+    return { move: ok || legal[0], why: String((r && r.why) || '').slice(0, 120) || '…', ms: Math.max(PICK.min, Math.min(PICK.max, +(r && r.ms) || PICK.usual)), off: !ok };
+  }
+
+  async function report(log) {
+    const rounds = log.rounds.map((r, i) => 'Round ' + (i + 1) + ': ' + r).join('\n');
+    const moves = log.steps.slice(-60).map((s) => s.round + '.' + s.at + ' ' + JSON.stringify(s.move) + ' "' + s.why + '"').join('\n');
+    const prompt = 'You just played the browser game "' + T.game.name + '" yourself, ' + log.rounds.length + ' round(s), while its owner watched. ' +
+      'He makes this game for fun and wants your honest observations as a player.\n\nHow the rounds ended:\n' + (rounds || '(stopped early)') +
+      '\n\nWhat the game told you about itself (last look):\n' + log.lastLook + '\n\nYour moves (round.time move "why"), most recent 60:\n' + moves +
+      (log.off ? '\n\n' + log.off + ' of your moves were not legal and were replaced.' : '') +
+      '\n\nWrite a short report in plain words, no code: what you tried, what got you, what felt good or confusing, anything that looked like a bug, and one or two ideas. About 120 words.';
+    const r = await ST.cap.sample(prompt, { modelTier: 'quick', cache: false });
+    return (r && r.text) || '';
+  }
+
+  function stop(why) { if (run) { run.stopped = why || 'stopped'; } }
+  const interrupt = (e) => { if (!run) return; if (e.type === 'keydown' && /^(Shift|Control|Alt|Meta|Tab|CapsLock|Fn|OS)$/.test(e.key)) return; stop('You took over'); };
+
+  async function play() {
+    if (run || !sampleOk()) return;
+    const seat = mine(); if (seat < 0) return ST.say('There is no seat on this screen for Claude to play.');
+    for (let i = 0; i < 40 && T.loading; i++) await wait(100); // a 3, 2, 1 from closing the menu plays out first
+    if (T.over()) T.newGame();
+    const log = run = { steps: [], rounds: [], off: 0, lastLook: '', stopped: null };
+    ST.autoplay = true; ST.redraw && ST.redraw();
+    addEventListener('pointerdown', interrupt, true); addEventListener('keydown', interrupt, true);
+    const tick = T.rules.meta.clock === 'tick';
+    let round = 1, recent = [], started = Date.now(); show('Claude is looking at the game…'); label(round);
+    if (tick && !T.paused) T.pause();
+    try {
+      while (!log.stopped) {
+        if (ST.menuOpen || ST.away || ST.remote) { log.stopped = 'Paused'; break; }
+        if (T.over()) {
+          const o = T.over(); log.rounds.push(o.text || 'over'); show('Claude: ' + (o.text || 'Round over'));
+          await wait(2200); if (log.stopped) break;
+          if (round >= ROUNDS) break;
+          round++; label(round); recent = []; T.newGame(); if (tick) T.pause(); continue;
+        }
+        if (!T.legal(seat).length) { if (tick) { T.changedWhilePaused = false; T.resume(); await wait(300); T.pause(); } else await wait(400); continue; } // waiting for someone else
+        log.lastLook = picture(seat);
+        let d;
+        try { d = await decide(seat, recent); }
+        catch (e) { log.stopped = e && e.code === 'rate_limited' ? 'Claude was asked too often just now (rate limit), so it stopped' : e && e.code === 'not_granted' ? 'Claude isn’t allowed to play on this page' : 'Claude couldn’t answer (' + ((e && (e.message || e.code)) || e) + ')'; break; }
+        if (log.stopped || ST.menuOpen) break;
+        if (d.off) log.off++;
+        show('Claude: ' + d.why);
+        const at = (T.observe(seat) || {}).t;
+        T.send(seat, d.move);
+        if (tick) { T.changedWhilePaused = false; T.pickup = null; T.resume(); await wait(d.ms); if (!T.over() && !log.stopped) T.pause(); }
+        else await wait(500);
+        const after = T.over() ? 'round over' : '';
+        const step = { round, at: at != null ? at : Math.round((Date.now() - started) / 100) / 10, move: d.move, why: d.why, after };
+        log.steps.push(step); recent = recent.concat(step).slice(-4);
+      }
+    } finally {
+      removeEventListener('pointerdown', interrupt, true); removeEventListener('keydown', interrupt, true);
+      ST.autoplay = false; run = null; label(0);
+      if (tick && !T.over()) { T.pause(); T.changedWhilePaused = true; T.pickup = (log.stopped === 'You took over' ? 'Your turn. ' : '') + 'Tap to go on (3, 2, 1)'; }
+      ST.redraw && ST.redraw();
+    }
+    show(log.stopped && log.stopped !== 'You took over' && log.stopped !== 'Paused' ? log.stopped + '.' : 'Claude is writing up what it noticed…');
+    if (!log.steps.length) { setTimeout(() => show(''), 3000); return; }
+    let text = '';
+    try { text = await report(log); } catch (e) { text = ''; }
+    show('');
+    ST.say('Claude played ' + log.rounds.length + ' round' + (log.rounds.length === 1 ? '' : 's') + (log.rounds.length ? ' (' + log.rounds.join('; ') + ')' : '') + ', ' + log.steps.length + ' moves' + (log.off ? ', ' + log.off + ' of them not legal and swapped' : '') + '.', false, 'table');
+    if (text) ST.say(text, false, 'claude');
+    else ST.say('Claude couldn’t write its report this time.', false, 'table');
+    if (log.stopped !== 'You took over') ST.openMenu && ST.openMenu(); // a player who took over keeps playing: the report waits in the menu (its dot)
+  }
+
+  ST.menu.push({ label: 'Watch Claude play', sub: () => 'A fast model plays ' + ROUNDS + ' rounds here, then tells you what it noticed', when: () => sampleOk() && !ST.remote && !run && mine() >= 0, run: () => { ST.close && ST.close(); setTimeout(play, 0); } });
+  ST.watchClaude = play;
 });
 
 ST.start();</script>
