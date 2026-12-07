@@ -2,16 +2,56 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!--
+Small Table: 3 games made with Small Table: Gravity Four, Snake, Light Cycles.
+Small Table is a small system for making browser games with Claude. The page plays the game; everything below is plain text for anyone, or any agent, reading it.
+
+Gravity Four (gravity-four). What it is, in its own words: Gravity Four: drop discs into a grid, four in a row wins. Version 1.
+How it looks and plays: Gravity Four web view. Reads observations, sends inputs. Knows nothing about the rules. Brings its own look.
+
+Files of Gravity Four (5, 14 KB in all), each written out in full further down this page:
+- rules.js (2 KB, 60 lines): Gravity Four: drop discs into a grid, four in a row wins. Version 1.
+- view.js (2 KB, 36 lines): Gravity Four web view. Reads observations, sends inputs. Knows nothing about the rules. Brings its own look.
+- menu.js (9 KB, 89 lines): Gravity Four's agent-pause menu. Forked from the canonical menu (canon/menu.js); the icon sits top right, clear of the board.
+- scenarios.json (288 bytes, 2 lines)
+- cartridge.json (57 bytes, 2 lines)
+
+Snake (snake). What it is, in its own words: Snake: eat, grow, don't bite yourself. Tick-based.
+How it looks and plays: Snake web view: canvas, arrow keys, swipe or the on-screen arrow pad. Brings its own look.
+
+Files of Snake (4, 14 KB in all), each written out in full further down this page:
+- rules.js (2 KB, 39 lines): Snake: eat, grow, don't bite yourself. Tick-based.
+- view.js (3 KB, 50 lines): Snake web view: canvas, arrow keys, swipe or the on-screen arrow pad. Brings its own look.
+- menu.js (9 KB, 89 lines): Snake's agent-pause menu. Forked from the canonical menu (canon/menu.js); the icon sits top right, away from the arrow pad, in the pad's col
+- cartridge.json (56 bytes, 2 lines)
+
+Light Cycles (light-cycles). What it is, in its own words: Light Cycles: house rules forked from Snake. Two riders leave trails; touch a trail or wall and you're out. Reuses the grid piece.
+How it looks and plays: Light Cycles web view: a pinned copy of Snake's view (with the arrow pad). Changes to Snake do not reach it.
+
+Files of Light Cycles (4, 15 KB in all), each written out in full further down this page:
+- rules.js (2 KB, 44 lines): Light Cycles: house rules forked from Snake. Two riders leave trails; touch a trail or wall and you're out.
+- view.js (4 KB, 57 lines): Light Cycles web view: a pinned copy of Snake's view (with the arrow pad). Changes to Snake do not reach it.
+- menu.js (9 KB, 89 lines): Light Cycles' agent-pause menu. Forked from Snake's (itself from canon/menu.js); the icon sits top right, away from the arrow pad.
+- cartridge.json (66 bytes, 2 lines)
+
+To go further:
+- Read: each file follows in full below, after a line "=== <game>/<file> ===", line by line as written.
+- Fork: copy a game's files into a folder of your own. rules.js (the game: meta, setup, legal, step, observe, isOver), view.js (how it looks: mount, render, inputs) and menu.js (its own pause menu) are the entry points; every other file reaches them as pieces['its/path']. Each .js file is the body of a function that receives pieces and returns a value.
+- Play it or change it live: open this page in a browser and read window.smallTable.help. An agent there can list_files, read_file, search_files and propose_change; every change passes the game's checks first.
+
+Built 2026-12-06.
+-->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Small Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a family games night; the game is the whole screen and the shell stays out of the way.
-   IDEA: a small felt card table: one game sits on it, everything else is in a drawer.
-   PICTURE: the live game, as large as the screen allows.
-   COLOUR and TYPE: deep felt green, walnut edge, warm paper for the drawer; Fredoka titles, Nunito text.
-   LAYOUT: thin top bar (game name, status, menu), the game, then one prompt line where Claude can be asked. */
+   IDEA: a small felt card table: one game sits on it. The game brings its own agent-pause menu (its menu.js):
+   an icon it places itself, which pauses the table and holds the chat with Claude and the table's options.
+   PICTURE: the live game, edge to edge. The shell draws no bar, no prompt line and no menu button.
+   COLOUR and TYPE: deep felt green behind the game, warm paper for the system's pages (invite, versions, seats); Fredoka titles, Nunito text.
+   LAYOUT: the game; above it the game's menu layer; above that the system's pages when a menu item opens one. */
 :root{color-scheme:light dark;--felt:light-dark(#145550,#0f3d3e);--felt2:light-dark(#0f4844,#0a2a2b);--wood:#7a4f33;--paper:light-dark(#f6efe2,#1c2526);--ink:light-dark(#1d2423,#ece6da);--mute:light-dark(#5d625f,#a8aca6);--line:light-dark(#d9cfbd,#33403f);--yel:#f5c242;--on:#2f7a6f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -20,26 +60,16 @@ body{margin:0;background:radial-gradient(ellipse at 50% 30%,var(--felt),var(--fe
 h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.1;margin:0}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-#bar{display:flex;align-items:center;gap:12px;padding:10px max(3vw,12px);border-bottom:6px solid var(--wood)}
-#bar h1{font:600 22px/1 Fredoka,sans-serif;margin:0;white-space:nowrap}
-#status{flex:1;font-size:15px;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon{border:0;background:rgba(255,255,255,.12);border-radius:12px;min-width:44px;min-height:44px;padding:0 12px;cursor:pointer;font-weight:700}
 .icon:hover{background:rgba(255,255,255,.2)}
 #table{flex:1;position:relative;display:grid;place-items:center;padding:16px max(3vw,12px)}
 #stage{width:min(100%,760px);display:grid;place-items:center}
+#table.fill{padding:0}#table.fill #stage{position:absolute;inset:0;width:100%;display:block} /* a view that asks for the whole table */
 #start{position:absolute;inset:auto 0 18px;margin:auto;width:max-content;border:0;border-radius:14px;padding:10px 20px;min-height:44px;background:var(--yel);color:#2a1e00;font-weight:700;cursor:pointer}
 #loading{position:absolute;inset:0;display:none;place-items:center;background:rgba(6,24,24,.72);text-align:center;padding:20px}
 #loading.on{display:grid}#loading b{font:600 22px Fredoka,sans-serif;display:block}#loading small{opacity:.8}
 .spin{width:38px;height:38px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:var(--yel);margin:0 auto 12px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
-#say{flex:none;padding:0 max(3vw,12px);font-size:15px}
-#say p{margin:0 0 6px;background:rgba(0,0,0,.25);border-radius:12px;padding:8px 12px;width:fit-content;max-width:100%}
-#say p.me{margin-left:auto;background:rgba(245,194,66,.18)}
-#say .opts{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
-#ask{display:none;gap:8px;padding:10px max(3vw,12px) 14px;border-top:1px solid rgba(255,255,255,.12);position:sticky;bottom:0;background:var(--felt2)}
-#ask.on{display:flex}
-#ask input{flex:1;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);border-radius:14px;padding:10px 14px;min-height:46px;font-size:16px}
-#ask input::placeholder{color:rgba(243,239,230,.6)}
 .go{border:0;border-radius:14px;background:var(--yel);color:#2a1e00;font-weight:700;padding:0 16px;min-height:46px;cursor:pointer}
 .go:disabled{opacity:.5}
 .ghost{border:2px solid var(--line);background:transparent;border-radius:12px;padding:6px 12px;min-height:44px;cursor:pointer;font-weight:700}
@@ -60,23 +90,647 @@ button,input,select{font:inherit;color:inherit}
 #qr{background:#fff;padding:10px;border-radius:10px;width:fit-content;margin:8px 0}
 #qr img,#qr canvas{display:block;width:180px;height:180px}
 code{overflow-wrap:anywhere;font-size:14px}
+/* The front door and the game's files: plain text for readers and agents, kept off screen for players. */
+.for-readers{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre;contain:strict}
 </style>
 </head>
 <body>
-<header id="bar">
-  <h1 id="title">Small Table</h1>
-  <div id="status" aria-live="polite"></div>
-  <button class="icon" id="menu-btn" aria-label="Menu">Menu</button>
-</header>
+<article id="front-door" class="for-readers"><pre>Small Table: 3 games made with Small Table: Gravity Four, Snake, Light Cycles.
+Small Table is a small system for making browser games with Claude. The page plays the game; everything below is plain text for anyone, or any agent, reading it.
+
+Gravity Four (gravity-four). What it is, in its own words: Gravity Four: drop discs into a grid, four in a row wins. Version 1.
+How it looks and plays: Gravity Four web view. Reads observations, sends inputs. Knows nothing about the rules. Brings its own look.
+
+Files of Gravity Four (5, 14 KB in all), each written out in full further down this page:
+- rules.js (2 KB, 60 lines): Gravity Four: drop discs into a grid, four in a row wins. Version 1.
+- view.js (2 KB, 36 lines): Gravity Four web view. Reads observations, sends inputs. Knows nothing about the rules. Brings its own look.
+- menu.js (9 KB, 89 lines): Gravity Four's agent-pause menu. Forked from the canonical menu (canon/menu.js); the icon sits top right, clear of the board.
+- scenarios.json (288 bytes, 2 lines)
+- cartridge.json (57 bytes, 2 lines)
+
+Snake (snake). What it is, in its own words: Snake: eat, grow, don't bite yourself. Tick-based.
+How it looks and plays: Snake web view: canvas, arrow keys, swipe or the on-screen arrow pad. Brings its own look.
+
+Files of Snake (4, 14 KB in all), each written out in full further down this page:
+- rules.js (2 KB, 39 lines): Snake: eat, grow, don't bite yourself. Tick-based.
+- view.js (3 KB, 50 lines): Snake web view: canvas, arrow keys, swipe or the on-screen arrow pad. Brings its own look.
+- menu.js (9 KB, 89 lines): Snake's agent-pause menu. Forked from the canonical menu (canon/menu.js); the icon sits top right, away from the arrow pad, in the pad's col
+- cartridge.json (56 bytes, 2 lines)
+
+Light Cycles (light-cycles). What it is, in its own words: Light Cycles: house rules forked from Snake. Two riders leave trails; touch a trail or wall and you're out. Reuses the grid piece.
+How it looks and plays: Light Cycles web view: a pinned copy of Snake's view (with the arrow pad). Changes to Snake do not reach it.
+
+Files of Light Cycles (4, 15 KB in all), each written out in full further down this page:
+- rules.js (2 KB, 44 lines): Light Cycles: house rules forked from Snake. Two riders leave trails; touch a trail or wall and you're out.
+- view.js (4 KB, 57 lines): Light Cycles web view: a pinned copy of Snake's view (with the arrow pad). Changes to Snake do not reach it.
+- menu.js (9 KB, 89 lines): Light Cycles' agent-pause menu. Forked from Snake's (itself from canon/menu.js); the icon sits top right, away from the arrow pad.
+- cartridge.json (66 bytes, 2 lines)
+
+To go further:
+- Read: each file follows in full below, after a line "=== &lt;game&gt;/&lt;file&gt; ===", line by line as written.
+- Fork: copy a game's files into a folder of your own. rules.js (the game: meta, setup, legal, step, observe, isOver), view.js (how it looks: mount, render, inputs) and menu.js (its own pause menu) are the entry points; every other file reaches them as pieces['its/path']. Each .js file is the body of a function that receives pieces and returns a value.
+- Play it or change it live: open this page in a browser and read window.smallTable.help. An agent there can list_files, read_file, search_files and propose_change; every change passes the game's checks first.
+
+Built 2026-12-06.</pre></article>
 <main id="table">
   <div id="stage"></div>
   <button id="start" hidden>Tap to start</button>
   <div id="loading" role="status"><div><div class="spin"></div><b id="loading-text"></b><small id="loading-sub"></small></div></div>
 </main>
-<div id="say"></div>
-<form id="ask"><input id="ask-in" autocomplete="off" placeholder="Ask Claude to change anything"><button class="go" id="ask-go">Ask</button></form>
+<div id="menu-layer"></div><!-- the game's own agent-pause menu mounts here (its menu.js) -->
 <div id="drawer"><div id="sheet" role="dialog" aria-label="Menu"></div></div>
-<script>window.GAMES = {"build":"mxc2xq8w","url":"","games":[{"id":"gravity-four","name":"Gravity Four","parent":null,"files":{"rules.js":"// Gravity Four: drop discs into a grid, four in a row wins. Version 1.\nconst W = 7, H = 6;\nconst LINES = [[1, 0], [0, 1], [1, 1], [1, -1]];\nfunction winnerOf(g) {\n  for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n    const v = g[y][x]; if (v === null) continue;\n    for (const [dx, dy] of LINES) {\n      let k = 1;\n      while (k \u003c 4) { const nx = x + dx * k, ny = y + dy * k; if (nx \u003c 0 || ny \u003c 0 || nx >= W || ny >= H || g[ny][nx] !== v) break; k++; }\n      if (k === 4) return v;\n    }\n  }\n  return null;\n}\nreturn {\n  meta: { name: 'Gravity Four', clock: 'turn', seats: { min: 2, max: 2 }, seatNames: ['Red', 'Yellow'] },\n  setup(seed, seats) {\n    return { grid: Array.from({ length: H }, () => Array(W).fill(null)), turn: 0, moves: 0, winner: null, draw: false, last: null };\n  },\n  legal(s, seat) {\n    if (s.winner !== null || s.draw || seat !== s.turn) return [];\n    const out = [];\n    for (let x = 0; x \u003c W; x++) if (s.grid[0][x] === null) out.push({ col: x });\n    return out;\n  },\n  step(s, inputs) {\n    for (const { seat, input } of inputs) {\n      if (seat !== s.turn || s.winner !== null) continue;\n      const x = input.col;\n      let y = H - 1; while (y >= 0 && s.grid[y][x] !== null) y--;\n      if (y \u003c 0) continue;\n      s.grid[y][x] = seat; s.moves++; s.last = [x, y];\n      s.winner = winnerOf(s.grid);\n      if (s.winner === null && s.moves === W * H) s.draw = true;\n      s.turn = 1 - s.turn;\n    }\n    return s;\n  },\n  observe(s, seat) {\n    return { grid: s.grid, turn: s.turn, you: seat, winner: s.winner, draw: s.draw, last: s.last };\n  },\n  isOver(s) {\n    if (s.winner !== null) return { winner: s.winner, text: ['Red', 'Yellow'][s.winner] + ' wins' };\n    if (s.draw) return { winner: null, text: 'A draw' };\n    return null;\n  },\n  invariants(s) {\n    const bad = [];\n    let r = 0, y2 = 0;\n    for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n      const v = s.grid[y][x];\n      if (v === 0) r++; if (v === 1) y2++;\n      if (v !== null && y \u003c H - 1 && s.grid[y + 1][x] === null) bad.push('a disc is floating in column ' + (x + 1));\n    }\n    if (Math.abs(r - y2) > 1) bad.push('disc counts are off');\n    if (s.winner !== null && winnerOf(s.grid) === null) bad.push('a winner was named without four in a row');\n    return bad;\n  },\n};\n","view.js":"// Gravity Four web view. Reads observations, sends inputs. Knows nothing about the rules. Brings its own look.\nconst W = 7, H = 6;\nconst CSS = `.g4{display:grid;gap:12px;justify-items:center;width:100%}\n.g4-board{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.2vw,8px);background:#1f5fbf;padding:clamp(6px,1.6vw,12px);border-radius:18px;width:min(100%,62vh,520px);box-shadow:0 8px 0 #163f80}\n.g4-board.up{box-shadow:0 -8px 0 #163f80}\n.g4 .cell{aspect-ratio:1;border:0;padding:0;background:transparent;border-radius:50%;cursor:default}\n.g4 .cell.live{cursor:pointer}.g4 .cell.live:hover .disc:not(.red):not(.yel){background:#cfe0f7}\n.g4 .disc{display:block;width:100%;height:100%;border-radius:50%;background:#e9f1fb;box-shadow:inset 0 3px 6px rgba(0,0,0,.25)}\n.g4 .disc.red{background:radial-gradient(circle at 35% 30%,#ff8a7f,#e2483d);box-shadow:inset 0 -3px 0 #a52a21}\n.g4 .disc.yel{background:radial-gradient(circle at 35% 30%,#ffe39a,#f5c242);box-shadow:inset 0 -3px 0 #b88a1d}\n.g4 .disc.last{outline:3px solid #fff;outline-offset:-3px}`;\nlet root, api;\nreturn {\n  inputs: Array.from({ length: W }, (_, x) => ({ col: x })),\n  mount(el, a) {\n    root = el; api = a;\n    el.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cdiv class=\"g4\">\u003cdiv class=\"g4-board\">\u003c/div>\u003c/div>';\n    el.querySelector('.g4-board').addEventListener('click', (e) => { const c = e.target.closest('[data-col]'); if (c) api.send({ col: +c.dataset.col }); });\n  },\n  render(o, info) {\n    const board = root.querySelector('.g4-board');\n    board.classList.toggle('up', o.gravity === -1);\n    let h = '';\n    for (let y = 0; y \u003c H; y++) for (let x = 0; x \u003c W; x++) {\n      const v = o.grid[y][x], last = o.last && o.last[0] === x && o.last[1] === y;\n      h += '\u003cbutton class=\"cell' + (info.canAct ? ' live' : '') + '\" data-col=\"' + x + '\" aria-label=\"Column ' + (x + 1) + '\">\u003ci class=\"disc ' + (v === 0 ? 'red' : v === 1 ? 'yel' : '') + (last ? ' last' : '') + '\">\u003c/i>\u003c/button>';\n    }\n    board.innerHTML = h;\n  },\n  text(o) {\n    return o.grid.map((r) => '|' + r.map((c) => (c === 0 ? 'R' : c === 1 ? 'Y' : '.')).join(' ') + '|').join('\\n') + '\\n 1 2 3 4 5 6 7';\n  },\n};\n","cartridge.json":"{ \"name\": \"Gravity Four\", \"parent\": null, \"pieces\": [] }\n","scenarios.json":"[\n  { \"name\": \"four across wins\", \"steps\": [[{\"seat\":0,\"input\":{\"col\":0}}],[{\"seat\":1,\"input\":{\"col\":0}}],[{\"seat\":0,\"input\":{\"col\":1}}],[{\"seat\":1,\"input\":{\"col\":1}}],[{\"seat\":0,\"input\":{\"col\":2}}],[{\"seat\":1,\"input\":{\"col\":2}}],[{\"seat\":0,\"input\":{\"col\":3}}]], \"expect\": { \"over\": { \"winner\": 0 } } }\n]\n"},"pieces":{}},{"id":"snake","name":"Snake","parent":null,"files":{"rules.js":"// Snake: eat, grow, don't bite yourself. Tick-based.\nconst g = pieces.grid;\nconst W = 20, H = 16;\nreturn {\n  meta: { name: 'Snake', clock: 'tick', tickHz: 8, seats: { min: 1, max: 1 }, seatNames: ['Snake'] },\n  setup(seed, seats) {\n    return { snake: [[5, 8], [4, 8], [3, 8]], dir: 'R', food: [12, 8], score: 0, alive: true };\n  },\n  legal(s, seat) {\n    if (!s.alive) return [];\n    return g.dirs.filter((d) => d !== g.opposite(s.dir)).map((d) => ({ dir: d }));\n  },\n  step(s, inputs, ctx) {\n    for (const { input } of inputs) {\n      if (input.dir && input.dir !== g.opposite(s.dir)) s.dir = input.dir;\n    }\n    if (!s.alive) return s;\n    const head = g.move(s.snake[0], s.dir, W, H, false);\n    const body = new Set(s.snake.slice(0, -1).map(g.key));\n    if (!g.inside(head, W, H) || body.has(g.key(head))) { s.alive = false; return s; }\n    s.snake.unshift(head);\n    if (head[0] === s.food[0] && head[1] === s.food[1]) {\n      s.score++;\n      s.food = g.freeCell(W, H, new Set(s.snake.map(g.key)), ctx.int) || s.food;\n    } else s.snake.pop();\n    return s;\n  },\n  observe(s, seat) {\n    return { w: W, h: H, snakes: [s.snake], food: s.food, score: s.score, alive: s.alive, heading: s.dir };\n  },\n  isOver(s) { return s.alive ? null : { winner: null, text: 'Game over: ' + s.score + ' eaten' }; },\n  invariants(s) {\n    const bad = [];\n    if (new Set(s.snake.map(g.key)).size !== s.snake.length && s.alive) bad.push('the snake overlaps itself while alive');\n    if (s.snake.length !== 3 + s.score) bad.push('the snake length does not match the score');\n    return bad;\n  },\n};\n","view.js":"// Snake web view: canvas, arrow keys, swipe or the on-screen arrow pad. Brings its own look.\nconst COLORS = ['#7ee081', '#5ec8ff', '#ff7a59', '#f5c242'];\nconst CSS = `.sn{display:grid;gap:12px;justify-items:center;width:100%}\n.sn canvas{max-width:100%;border-radius:10px;touch-action:none}\n\n.sn-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.sn-pad button{width:64px;height:64px;border:0;border-radius:14px;background:#24484a;color:#fff;font-size:26px}.sn-pad button.now{background:#7ee081;color:#0b2526}.sn-pad i{display:block}\n`;\nlet root, api, cv;\nreturn {\n  inputs: [{ dir: 'U' }, { dir: 'D' }, { dir: 'L' }, { dir: 'R' }],\n  keys: { ArrowUp: [0, { dir: 'U' }], ArrowDown: [0, { dir: 'D' }], ArrowLeft: [0, { dir: 'L' }], ArrowRight: [0, { dir: 'R' }],\n    w: [1, { dir: 'U' }], s: [1, { dir: 'D' }], a: [1, { dir: 'L' }], d: [1, { dir: 'R' }] },\n  mount(el, a) {\n    root = el; api = a;\n    el.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cdiv class=\"sn\">\u003ccanvas>\u003c/canvas>\u003cdiv class=\"sn-pad\">\u003ci>\u003c/i>\u003cbutton data-d=\"U\">▲\u003c/button>\u003ci>\u003c/i>\u003cbutton data-d=\"L\">◀\u003c/button>\u003ci>\u003c/i>\u003cbutton data-d=\"R\">▶\u003c/button>\u003ci>\u003c/i>\u003cbutton data-d=\"D\">▼\u003c/button>\u003ci>\u003c/i>\u003c/div>\u003c/div>';\n    cv = el.querySelector('canvas');\n    el.querySelector('.sn-pad').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) api.send({ dir: b.dataset.d }); });\n    let sx = 0, sy = 0;\n    cv.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });\n    cv.addEventListener('touchend', (e) => {\n      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;\n      if (Math.max(Math.abs(dx), Math.abs(dy)) > 20) api.send({ dir: Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U') });\n      else api.send(null); // a tap starts a paused game\n    });\n  },\n  render(o, info) {\n    const box = Math.min(root.clientWidth || 640, 640), cell = Math.max(8, Math.floor(box / o.w));\n    if (cv.width !== o.w * cell) { cv.width = o.w * cell; cv.height = o.h * cell; }\n    const c = cv.getContext('2d');\n    c.fillStyle = '#0b2526'; c.fillRect(0, 0, cv.width, cv.height);\n    c.strokeStyle = '#e8d3a8'; c.lineWidth = 3; c.strokeRect(1, 1, cv.width - 2, cv.height - 2);\n    if (o.food) { c.fillStyle = '#ff5a4e'; c.beginPath(); c.arc((o.food[0] + 0.5) * cell, (o.food[1] + 0.5) * cell, cell * 0.38, 0, 7); c.fill(); }\n    o.snakes.forEach((sn, i) => {\n      c.fillStyle = COLORS[i % 4];\n      sn.forEach(([x, y], k) => { c.globalAlpha = k === 0 ? 1 : 0.8; c.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2); });\n    });\n    c.globalAlpha = 1;\n    root.querySelectorAll('.sn-pad [data-d]').forEach((b) => b.classList.toggle('now', b.dataset.d === o.heading));\n  },\n  text(o) {\n    const g = Array.from({ length: o.h }, () => Array(o.w).fill('.'));\n    if (o.food) g[o.food[1]][o.food[0]] = '*';\n    o.snakes.forEach((sn, i) => sn.forEach(([x, y], k) => { if (g[y]) g[y][x] = k === 0 ? '@' : 'oxzk'[i]; }));\n    return g.map((r) => r.join('')).join('\\n');\n  },\n};\n","cartridge.json":"{ \"name\": \"Snake\", \"parent\": null, \"pieces\": [\"grid\"] }\n"},"pieces":{"grid":"// Piece: grid movement. Used by Snake and by Light Cycles (forked from Snake).\nconst D = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };\nconst OPP = { U: 'D', D: 'U', L: 'R', R: 'L' };\nreturn {\n  dirs: Object.keys(D),\n  opposite: (d) => OPP[d],\n  move([x, y], d, w, h, wrap) {\n    let nx = x + D[d][0], ny = y + D[d][1];\n    if (wrap) { nx = (nx + w) % w; ny = (ny + h) % h; }\n    return [nx, ny];\n  },\n  inside: ([x, y], w, h) => x >= 0 && y >= 0 && x \u003c w && y \u003c h,\n  key: ([x, y]) => x + ',' + y,\n  freeCell(w, h, taken, int) {\n    for (let tries = 0; tries \u003c 500; tries++) {\n      const c = [int(w), int(h)];\n      if (!taken.has(c[0] + ',' + c[1])) return c;\n    }\n    return null;\n  },\n};\n"}},{"id":"light-cycles","name":"Light Cycles","parent":"snake","files":{"rules.js":"// Light Cycles: house rules forked from Snake. Two riders leave trails; touch a trail or wall and you're out.\n// Reuses the grid piece.\nconst g = pieces.grid;\nconst W = 32, H = 22;\nreturn {\n  meta: { name: 'Light Cycles', clock: 'tick', tickHz: 10, seats: { min: 2, max: 2 }, seatNames: ['Blue', 'Orange'] },\n  setup(seed, seats) {\n    return { riders: [{ trail: [[6, 11]], dir: 'R', alive: true }, { trail: [[25, 11]], dir: 'L', alive: true }], over: null };\n  },\n  legal(s, seat) {\n    if (s.over || !s.riders[seat].alive) return [];\n    return g.dirs.filter((d) => d !== g.opposite(s.riders[seat].dir)).map((d) => ({ dir: d }));\n  },\n  step(s, inputs) {\n    for (const { seat, input } of inputs) {\n      const r = s.riders[seat];\n      if (input.dir && r && input.dir !== g.opposite(r.dir)) r.dir = input.dir;\n    }\n    if (s.over) return s;\n    const taken = new Set(); s.riders.forEach((r) => r.trail.forEach((c) => taken.add(g.key(c))));\n    const heads = s.riders.map((r) => g.move(r.trail[r.trail.length - 1], r.dir, W, H, false));\n    s.riders.forEach((r, i) => {\n      if (!r.alive) return;\n      const h = heads[i];\n      if (!g.inside(h, W, H) || taken.has(g.key(h)) || (g.key(h) === g.key(heads[1 - i]))) r.alive = false;\n      else r.trail.push(h);\n    });\n    const alive = s.riders.map((r, i) => (r.alive ? i : -1)).filter((i) => i >= 0);\n    if (alive.length \u003c 2) s.over = { winner: alive.length === 1 ? alive[0] : null };\n    return s;\n  },\n  observe(s, seat) {\n    return { w: W, h: H, snakes: s.riders.map((r) => r.trail.slice().reverse()), food: null, heading: s.riders[seat].dir };\n  },\n  isOver(s) {\n    if (!s.over) return null;\n    return { winner: s.over.winner, text: s.over.winner === null ? 'Both crashed: a draw' : ['Blue', 'Orange'][s.over.winner] + ' wins' };\n  },\n  invariants(s) {\n    const all = []; s.riders.forEach((r) => r.trail.forEach((c) => all.push(g.key(c))));\n    return new Set(all).size === all.length ? [] : ['two trails share a cell'];\n  },\n};\n","view.js":"// Light Cycles web view: a pinned copy of Snake's view (with the arrow pad). Changes to Snake do not reach it.\nconst COLORS = ['#7ee081', '#5ec8ff', '#ff7a59', '#f5c242'];\nconst CSS = `.sn{display:grid;gap:12px;justify-items:center;width:100%}\n.sn canvas{max-width:100%;border-radius:10px;touch-action:none}\n\n.sn-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.sn-pad button{width:64px;height:64px;border:0;border-radius:14px;background:#24484a;color:#fff;font-size:26px}.sn-pad button.now{background:#7ee081;color:#0b2526}.sn-pad i{display:block}\n`;\nlet root, api, cv;\nreturn {\n  inputs: [{ dir: 'U' }, { dir: 'D' }, { dir: 'L' }, { dir: 'R' }],\n  keys: { ArrowUp: [0, { dir: 'U' }], ArrowDown: [0, { dir: 'D' }], ArrowLeft: [0, { dir: 'L' }], ArrowRight: [0, { dir: 'R' }],\n    w: [1, { dir: 'U' }], s: [1, { dir: 'D' }], a: [1, { dir: 'L' }], d: [1, { dir: 'R' }] },\n  mount(el, a) {\n    root = el; api = a;\n    el.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cdiv class=\"sn\">\u003ccanvas>\u003c/canvas>\u003cdiv class=\"sn-pad\">\u003ci>\u003c/i>\u003cbutton data-d=\"U\">▲\u003c/button>\u003ci>\u003c/i>\u003cbutton data-d=\"L\">◀\u003c/button>\u003ci>\u003c/i>\u003cbutton data-d=\"R\">▶\u003c/button>\u003ci>\u003c/i>\u003cbutton data-d=\"D\">▼\u003c/button>\u003ci>\u003c/i>\u003c/div>\u003c/div>';\n    cv = el.querySelector('canvas');\n    el.querySelector('.sn-pad').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) api.send({ dir: b.dataset.d }); });\n    let sx = 0, sy = 0;\n    cv.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });\n    cv.addEventListener('touchend', (e) => {\n      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;\n      if (Math.max(Math.abs(dx), Math.abs(dy)) > 20) api.send({ dir: Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U') });\n      else api.send(null); // a tap starts a paused game\n    });\n  },\n  render(o, info) {\n    const box = Math.min(root.clientWidth || 640, 640), cell = Math.max(8, Math.floor(box / o.w));\n    if (cv.width !== o.w * cell) { cv.width = o.w * cell; cv.height = o.h * cell; }\n    const c = cv.getContext('2d');\n    c.fillStyle = '#0b2526'; c.fillRect(0, 0, cv.width, cv.height);\n    c.strokeStyle = '#e8d3a8'; c.lineWidth = 3; c.strokeRect(1, 1, cv.width - 2, cv.height - 2);\n    if (o.food) { c.fillStyle = '#ff5a4e'; c.beginPath(); c.arc((o.food[0] + 0.5) * cell, (o.food[1] + 0.5) * cell, cell * 0.38, 0, 7); c.fill(); }\n    o.snakes.forEach((sn, i) => {\n      c.fillStyle = COLORS[i % 4];\n      sn.forEach(([x, y], k) => { c.globalAlpha = k === 0 ? 1 : 0.8; c.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2); });\n    });\n    c.globalAlpha = 1;\n    root.querySelectorAll('.sn-pad [data-d]').forEach((b) => b.classList.toggle('now', b.dataset.d === o.heading));\n  },\n  text(o) {\n    const g = Array.from({ length: o.h }, () => Array(o.w).fill('.'));\n    if (o.food) g[o.food[1]][o.food[0]] = '*';\n    o.snakes.forEach((sn, i) => sn.forEach(([x, y], k) => { if (g[y]) g[y][x] = k === 0 ? '@' : 'oxzk'[i]; }));\n    return g.map((r) => r.join('')).join('\\n');\n  },\n};\n","cartridge.json":"{ \"name\": \"Light Cycles\", \"parent\": \"snake\", \"pieces\": [\"grid\"] }\n"},"pieces":{"grid":"// Piece: grid movement. Used by Snake and by Light Cycles (forked from Snake).\nconst D = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };\nconst OPP = { U: 'D', D: 'U', L: 'R', R: 'L' };\nreturn {\n  dirs: Object.keys(D),\n  opposite: (d) => OPP[d],\n  move([x, y], d, w, h, wrap) {\n    let nx = x + D[d][0], ny = y + D[d][1];\n    if (wrap) { nx = (nx + w) % w; ny = (ny + h) % h; }\n    return [nx, ny];\n  },\n  inside: ([x, y], w, h) => x >= 0 && y >= 0 && x \u003c w && y \u003c h,\n  key: ([x, y]) => x + ',' + y,\n  freeCell(w, h, taken, int) {\n    for (let tries = 0; tries \u003c 500; tries++) {\n      const c = [int(w), int(h)];\n      if (!taken.has(c[0] + ',' + c[1])) return c;\n    }\n    return null;\n  },\n};\n"}}]};</script>
+<section id="game-files" class="for-readers">
+<p>=== gravity-four/rules.js ===</p>
+<pre class="src" data-game="gravity-four" data-file="rules.js">
+// Gravity Four: drop discs into a grid, four in a row wins. Version 1.
+const W = 7, H = 6;
+const LINES = [[1, 0], [0, 1], [1, 1], [1, -1]];
+function winnerOf(g) {
+  for (let y = 0; y &lt; H; y++) for (let x = 0; x &lt; W; x++) {
+    const v = g[y][x]; if (v === null) continue;
+    for (const [dx, dy] of LINES) {
+      let k = 1;
+      while (k &lt; 4) { const nx = x + dx * k, ny = y + dy * k; if (nx &lt; 0 || ny &lt; 0 || nx &gt;= W || ny &gt;= H || g[ny][nx] !== v) break; k++; }
+      if (k === 4) return v;
+    }
+  }
+  return null;
+}
+return {
+  meta: { name: 'Gravity Four', clock: 'turn', seats: { min: 2, max: 2 }, seatNames: ['Red', 'Yellow'] },
+  setup(seed, seats) {
+    return { grid: Array.from({ length: H }, () =&gt; Array(W).fill(null)), turn: 0, moves: 0, winner: null, draw: false, last: null };
+  },
+  legal(s, seat) {
+    if (s.winner !== null || s.draw || seat !== s.turn) return [];
+    const out = [];
+    for (let x = 0; x &lt; W; x++) if (s.grid[0][x] === null) out.push({ col: x });
+    return out;
+  },
+  step(s, inputs) {
+    for (const { seat, input } of inputs) {
+      if (seat !== s.turn || s.winner !== null) continue;
+      const x = input.col;
+      let y = H - 1; while (y &gt;= 0 &amp;&amp; s.grid[y][x] !== null) y--;
+      if (y &lt; 0) continue;
+      s.grid[y][x] = seat; s.moves++; s.last = [x, y];
+      s.winner = winnerOf(s.grid);
+      if (s.winner === null &amp;&amp; s.moves === W * H) s.draw = true;
+      s.turn = 1 - s.turn;
+    }
+    return s;
+  },
+  observe(s, seat) {
+    return { grid: s.grid, turn: s.turn, you: seat, winner: s.winner, draw: s.draw, last: s.last };
+  },
+  isOver(s) {
+    if (s.winner !== null) return { winner: s.winner, text: ['Red', 'Yellow'][s.winner] + ' wins' };
+    if (s.draw) return { winner: null, text: 'A draw' };
+    return null;
+  },
+  invariants(s) {
+    const bad = [];
+    let r = 0, y2 = 0;
+    for (let y = 0; y &lt; H; y++) for (let x = 0; x &lt; W; x++) {
+      const v = s.grid[y][x];
+      if (v === 0) r++; if (v === 1) y2++;
+      if (v !== null &amp;&amp; y &lt; H - 1 &amp;&amp; s.grid[y + 1][x] === null) bad.push('a disc is floating in column ' + (x + 1));
+    }
+    if (Math.abs(r - y2) &gt; 1) bad.push('disc counts are off');
+    if (s.winner !== null &amp;&amp; winnerOf(s.grid) === null) bad.push('a winner was named without four in a row');
+    return bad;
+  },
+};
+</pre>
+<p>=== gravity-four/view.js ===</p>
+<pre class="src" data-game="gravity-four" data-file="view.js">
+// Gravity Four web view. Reads observations, sends inputs. Knows nothing about the rules. Brings its own look.
+const W = 7, H = 6;
+const CSS = `.g4{display:grid;gap:12px;justify-items:center;width:100%}
+.g4-status{min-height:44px;margin:0;padding:0 56px;display:flex;align-items:center;justify-content:center;text-align:center;font:600 19px/1.15 Fredoka,Nunito,sans-serif;color:#f3efe6}
+.g4-board{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.2vw,8px);background:#1f5fbf;padding:clamp(6px,1.6vw,12px);border-radius:18px;width:min(100%,62vh,520px);box-shadow:0 8px 0 #163f80}
+.g4-board.up{box-shadow:0 -8px 0 #163f80}
+.g4 .cell{aspect-ratio:1;border:0;padding:0;background:transparent;border-radius:50%;cursor:default}
+.g4 .cell.live{cursor:pointer}.g4 .cell.live:hover .disc:not(.red):not(.yel){background:#cfe0f7}
+.g4 .disc{display:block;width:100%;height:100%;border-radius:50%;background:#e9f1fb;box-shadow:inset 0 3px 6px rgba(0,0,0,.25)}
+.g4 .disc.red{background:radial-gradient(circle at 35% 30%,#ff8a7f,#e2483d);box-shadow:inset 0 -3px 0 #a52a21}
+.g4 .disc.yel{background:radial-gradient(circle at 35% 30%,#ffe39a,#f5c242);box-shadow:inset 0 -3px 0 #b88a1d}
+.g4 .disc.last{outline:3px solid #fff;outline-offset:-3px}`;
+let root, api;
+return {
+  inputs: Array.from({ length: W }, (_, x) =&gt; ({ col: x })),
+  mount(el, a) {
+    root = el; api = a;
+    el.innerHTML = '&lt;style&gt;' + CSS + '&lt;/style&gt;&lt;div class="g4"&gt;&lt;p class="g4-status" aria-live="polite"&gt;&lt;/p&gt;&lt;div class="g4-board"&gt;&lt;/div&gt;&lt;/div&gt;';
+    el.querySelector('.g4-board').addEventListener('click', (e) =&gt; { const c = e.target.closest('[data-col]'); if (c) api.send({ col: +c.dataset.col }); });
+  },
+  render(o, info) {
+    root.querySelector('.g4-status').textContent = info.status || '';
+    const board = root.querySelector('.g4-board');
+    board.classList.toggle('up', o.gravity === -1);
+    let h = '';
+    for (let y = 0; y &lt; H; y++) for (let x = 0; x &lt; W; x++) {
+      const v = o.grid[y][x], last = o.last &amp;&amp; o.last[0] === x &amp;&amp; o.last[1] === y;
+      h += '&lt;button class="cell' + (info.canAct ? ' live' : '') + '" data-col="' + x + '" aria-label="Column ' + (x + 1) + '"&gt;&lt;i class="disc ' + (v === 0 ? 'red' : v === 1 ? 'yel' : '') + (last ? ' last' : '') + '"&gt;&lt;/i&gt;&lt;/button&gt;';
+    }
+    board.innerHTML = h;
+  },
+  text(o) {
+    return o.grid.map((r) =&gt; '|' + r.map((c) =&gt; (c === 0 ? 'R' : c === 1 ? 'Y' : '.')).join(' ') + '|').join('\n') + '\n 1 2 3 4 5 6 7';
+  },
+};
+</pre>
+<p>=== gravity-four/menu.js ===</p>
+<pre class="src" data-game="gravity-four" data-file="menu.js">
+// Gravity Four's agent-pause menu. Forked from the canonical menu (canon/menu.js); the icon sits top right, clear of the board.
+// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.
+// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See MENU-SPEC.md.
+// Change LOOK first; most games need nothing else.
+const LOOK = {
+  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right
+  inset: 12,                  // px from the edges, or [top or bottom, left or right]
+  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'
+  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',
+  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',
+  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',
+};
+const CSS = `
+.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};
+  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}
+.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}
+.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}
+.am-icon.unread .am-dot{display:block}
+.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}
+@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}
+.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}
+.am-back.on{display:grid}
+.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;
+  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}
+.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}
+.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}
+.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}
+.am-go:disabled{opacity:.5;cursor:default}
+.am-log{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.am-log p.me{margin-left:auto;background:${LOOK.accent}33}.am-log p.table{background:none;color:${LOOK.mute};font-size:14px;padding:2px 4px}
+.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}
+.am-ask{display:flex;gap:8px}.am-ask input{flex:1;border:2px solid ${LOOK.line};border-radius:14px;padding:10px 12px;min-height:46px;font:16px ${LOOK.font};background:transparent;color:inherit}
+.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}
+.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}`;
+const esc = (s) =&gt; String(s).replace(/[&amp;&lt;&gt;"']/g, (c) =&gt; '&amp;#' + c.charCodeAt(0) + ';');
+let api, root, icon, back, isOpen = false, offs = [];
+function place(el) {
+  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);
+  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';
+  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';
+}
+const working = () =&gt; !!(api.chat.working &amp;&amp; api.chat.working()); // Claude is busy with an ask: the icon shows it
+function open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); const i = back.querySelector('.am-ask input'); if (i &amp;&amp; matchMedia('(any-hover: hover)').matches) i.focus(); }
+function close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }
+function draw() {
+  // Redrawing must not lose what the player is typing.
+  const was = back.querySelector('.am-ask input'), typed = was ? was.value : '', focused = was &amp;&amp; document.activeElement === was;
+  const g = api.game(), who = api.chat.who(), lines = api.chat.lines().slice(-30), items = api.items();
+  back.querySelector('.am-card').innerHTML =
+    '&lt;div&gt;&lt;h2&gt;' + esc(g.name) + '&lt;/h2&gt;&lt;p class="am-sub"&gt;' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '&lt;/p&gt;&lt;/div&gt;' +
+    '&lt;button class="am-go" data-act="resume"&gt;' + (api.guest ? 'Back to the table' : 'Resume') + '&lt;/button&gt;' +
+    (who ? '&lt;div&gt;&lt;h3&gt;Talk to ' + esc(who.name) + '&lt;/h3&gt;&lt;p class="am-sub"&gt;' + esc(who.line || '') + '&lt;/p&gt;&lt;/div&gt;' +
+      '&lt;div class="am-log" aria-live="polite"&gt;' + lines.map((l) =&gt; '&lt;p class="' + l.from + '"&gt;' + (l.options ? '&lt;b&gt;' + esc(l.text) + '&lt;/b&gt;&lt;span class="am-opts"&gt;' +
+        l.options.map((o, i) =&gt; '&lt;button class="am-go" data-pick="' + l.id + ':' + i + '"&gt;' + esc(o) + '&lt;/button&gt;').join('') + '&lt;/span&gt;' : esc(l.text)) + '&lt;/p&gt;').join('') + '&lt;/div&gt;' +
+      '&lt;form class="am-ask"&gt;&lt;input autocomplete="off" placeholder="' + esc(who.placeholder || 'Ask for any change') + '"' + (api.chat.busy() ? ' disabled' : '') + '&gt;&lt;button class="am-go"' + (api.chat.busy() ? ' disabled' : '') + '&gt;Ask&lt;/button&gt;&lt;/form&gt;'
+      : lines.length ? '&lt;div class="am-log"&gt;' + lines.slice(-5).map((l) =&gt; '&lt;p class="' + l.from + '"&gt;' + esc(l.text) + '&lt;/p&gt;').join('') + '&lt;/div&gt;' : '') +
+    (items.length ? '&lt;div class="am-items"&gt;' + items.map((m, i) =&gt; '&lt;button data-item="' + i + '"&gt;' + esc(m.label) + (m.sub ? '&lt;small&gt;' + esc(m.sub) + '&lt;/small&gt;' : '') + '&lt;/button&gt;').join('') + '&lt;/div&gt;' : '');
+  const log = back.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;
+  const now = back.querySelector('.am-ask input'); if (now &amp;&amp; typed) now.value = typed; if (now &amp;&amp; focused) now.focus();
+}
+return {
+  mount(el, a) {
+    api = a; root = el;
+    root.innerHTML = '&lt;style&gt;' + CSS + '&lt;/style&gt;&lt;button class="am-icon" aria-label="Pause menu"&gt;' +
+      (LOOK.icon === 'pause' ? '&lt;span class="am-bars"&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/span&gt;' : esc(LOOK.icon)) + '&lt;span class="am-dot"&gt;&lt;/span&gt;&lt;/button&gt;&lt;div class="am-back" role="dialog" aria-label="Pause menu"&gt;&lt;div class="am-card"&gt;&lt;/div&gt;&lt;/div&gt;';
+    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);
+    icon.addEventListener('click', open);
+    back.addEventListener('click', (e) =&gt; {
+      if (e.target === back) return close();
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.act === 'resume') close();
+      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }
+      else if (b.dataset.pick) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); }
+    });
+    back.addEventListener('submit', (e) =&gt; { e.preventDefault(); const i = back.querySelector('.am-ask input'), t = i.value.trim(); if (t) { i.value = ''; api.chat.send(t); } });
+    const keys = (e) =&gt; { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };
+    addEventListener('keydown', keys); offs.push(() =&gt; removeEventListener('keydown', keys));
+    offs.push(api.on('line', (l) =&gt; { if (l.options) open(); if (isOpen) draw(); else if (l.from !== 'me') icon.classList.add('unread'); }));
+    offs.push(api.on('update', () =&gt; { if (isOpen) draw(); icon.classList.toggle('working', working()); icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'); }));
+    offs.push(api.on('close', close));
+    icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu');
+  },
+  // The system asks before it swaps this menu for a new version, or before the game changes.
+  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },
+  open, close, isOpen: () =&gt; isOpen,
+};
+</pre>
+<p>=== gravity-four/scenarios.json ===</p>
+<pre class="src" data-game="gravity-four" data-file="scenarios.json">
+[{"name":"four across wins","steps":[[{"seat":0,"input":{"col":0}}],[{"seat":1,"input":{"col":0}}],[{"seat":0,"input":{"col":1}}],[{"seat":1,"input":{"col":1}}],[{"seat":0,"input":{"col":2}}],[{"seat":1,"input":{"col":2}}],[{"seat":0,"input":{"col":3}}]],"expect":{"over":{"winner":0}}}]
+</pre>
+<p>=== gravity-four/cartridge.json ===</p>
+<pre class="src" data-game="gravity-four" data-file="cartridge.json">
+{ "name": "Gravity Four", "parent": null, "pieces": [] }
+</pre>
+<p>=== snake/rules.js ===</p>
+<pre class="src" data-game="snake" data-file="rules.js">
+// Snake: eat, grow, don't bite yourself. Tick-based.
+const g = pieces.grid;
+const W = 20, H = 16;
+return {
+  meta: { name: 'Snake', clock: 'tick', tickHz: 8, seats: { min: 1, max: 1 }, seatNames: ['Snake'] },
+  setup(seed, seats) {
+    return { snake: [[5, 8], [4, 8], [3, 8]], dir: 'R', food: [12, 8], score: 0, alive: true };
+  },
+  legal(s, seat) {
+    if (!s.alive) return [];
+    return g.dirs.filter((d) =&gt; d !== g.opposite(s.dir)).map((d) =&gt; ({ dir: d }));
+  },
+  step(s, inputs, ctx) {
+    for (const { input } of inputs) {
+      if (input.dir &amp;&amp; input.dir !== g.opposite(s.dir)) s.dir = input.dir;
+    }
+    if (!s.alive) return s;
+    const head = g.move(s.snake[0], s.dir, W, H, false);
+    const body = new Set(s.snake.slice(0, -1).map(g.key));
+    if (!g.inside(head, W, H) || body.has(g.key(head))) { s.alive = false; return s; }
+    s.snake.unshift(head);
+    if (head[0] === s.food[0] &amp;&amp; head[1] === s.food[1]) {
+      s.score++;
+      s.food = g.freeCell(W, H, new Set(s.snake.map(g.key)), ctx.int) || s.food;
+    } else s.snake.pop();
+    return s;
+  },
+  observe(s, seat) {
+    return { w: W, h: H, snakes: [s.snake], food: s.food, score: s.score, alive: s.alive, heading: s.dir };
+  },
+  isOver(s) { return s.alive ? null : { winner: null, text: 'Game over: ' + s.score + ' eaten' }; },
+  invariants(s) {
+    const bad = [];
+    if (new Set(s.snake.map(g.key)).size !== s.snake.length &amp;&amp; s.alive) bad.push('the snake overlaps itself while alive');
+    if (s.snake.length !== 3 + s.score) bad.push('the snake length does not match the score');
+    return bad;
+  },
+};
+</pre>
+<p>=== snake/view.js ===</p>
+<pre class="src" data-game="snake" data-file="view.js">
+// Snake web view: canvas, arrow keys, swipe or the on-screen arrow pad. Brings its own look.
+const COLORS = ['#7ee081', '#5ec8ff', '#ff7a59', '#f5c242'];
+const CSS = `.sn{display:grid;gap:12px;justify-items:center;width:100%}
+.sn-status{min-height:44px;margin:0;padding:0 56px;display:flex;align-items:center;justify-content:center;text-align:center;font:600 19px/1.15 Fredoka,Nunito,sans-serif;color:#f3efe6}
+.sn canvas{max-width:100%;border-radius:10px;touch-action:none}
+
+.sn-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.sn-pad button{width:64px;height:64px;border:0;border-radius:14px;background:#24484a;color:#fff;font-size:26px}.sn-pad button.now{background:#7ee081;color:#0b2526}.sn-pad i{display:block}
+@media (pointer: fine){.sn-pad{display:none}} /* the arrow pad is for touch screens; with a mouse and keyboard, arrows/WASD */
+`;
+let root, api, cv;
+return {
+  inputs: [{ dir: 'U' }, { dir: 'D' }, { dir: 'L' }, { dir: 'R' }],
+  keys: { ArrowUp: [0, { dir: 'U' }], ArrowDown: [0, { dir: 'D' }], ArrowLeft: [0, { dir: 'L' }], ArrowRight: [0, { dir: 'R' }],
+    w: [1, { dir: 'U' }], s: [1, { dir: 'D' }], a: [1, { dir: 'L' }], d: [1, { dir: 'R' }] },
+  mount(el, a) {
+    root = el; api = a;
+    el.innerHTML = '&lt;style&gt;' + CSS + '&lt;/style&gt;&lt;div class="sn"&gt;&lt;p class="sn-status" aria-live="polite"&gt;&lt;/p&gt;&lt;canvas&gt;&lt;/canvas&gt;&lt;div class="sn-pad"&gt;&lt;i&gt;&lt;/i&gt;&lt;button data-d="U"&gt;▲&lt;/button&gt;&lt;i&gt;&lt;/i&gt;&lt;button data-d="L"&gt;◀&lt;/button&gt;&lt;i&gt;&lt;/i&gt;&lt;button data-d="R"&gt;▶&lt;/button&gt;&lt;i&gt;&lt;/i&gt;&lt;button data-d="D"&gt;▼&lt;/button&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;';
+    cv = el.querySelector('canvas');
+    el.querySelector('.sn-pad').addEventListener('click', (e) =&gt; { const b = e.target.closest('[data-d]'); if (b) api.send({ dir: b.dataset.d }); });
+    let sx = 0, sy = 0;
+    cv.addEventListener('touchstart', (e) =&gt; { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    cv.addEventListener('touchend', (e) =&gt; {
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) &gt; 20) api.send({ dir: Math.abs(dx) &gt; Math.abs(dy) ? (dx &gt; 0 ? 'R' : 'L') : (dy &gt; 0 ? 'D' : 'U') });
+      else api.send(null); // a tap starts a paused game
+    });
+  },
+  render(o, info) {
+    root.querySelector('.sn-status').textContent = info.status || '';
+    const box = Math.min(root.clientWidth || 640, 640), cell = Math.max(8, Math.floor(box / o.w));
+    if (cv.width !== o.w * cell) { cv.width = o.w * cell; cv.height = o.h * cell; }
+    const c = cv.getContext('2d');
+    c.fillStyle = '#0b2526'; c.fillRect(0, 0, cv.width, cv.height);
+    c.strokeStyle = '#e8d3a8'; c.lineWidth = 3; c.strokeRect(1, 1, cv.width - 2, cv.height - 2);
+    if (o.food) { c.fillStyle = '#ff5a4e'; c.beginPath(); c.arc((o.food[0] + 0.5) * cell, (o.food[1] + 0.5) * cell, cell * 0.38, 0, 7); c.fill(); }
+    o.snakes.forEach((sn, i) =&gt; {
+      c.fillStyle = COLORS[i % 4];
+      sn.forEach(([x, y], k) =&gt; { c.globalAlpha = k === 0 ? 1 : 0.8; c.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2); });
+    });
+    c.globalAlpha = 1;
+    root.querySelectorAll('.sn-pad [data-d]').forEach((b) =&gt; b.classList.toggle('now', b.dataset.d === o.heading));
+  },
+  text(o) {
+    const g = Array.from({ length: o.h }, () =&gt; Array(o.w).fill('.'));
+    if (o.food) g[o.food[1]][o.food[0]] = '*';
+    o.snakes.forEach((sn, i) =&gt; sn.forEach(([x, y], k) =&gt; { if (g[y]) g[y][x] = k === 0 ? '@' : 'oxzk'[i]; }));
+    return g.map((r) =&gt; r.join('')).join('\n');
+  },
+};
+</pre>
+<p>=== snake/menu.js ===</p>
+<pre class="src" data-game="snake" data-file="menu.js">
+// Snake's agent-pause menu. Forked from the canonical menu (canon/menu.js); the icon sits top right, away from the arrow pad, in the pad's colours.
+// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.
+// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See MENU-SPEC.md.
+// Change LOOK first; most games need nothing else.
+const LOOK = {
+  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right
+  inset: 12,                  // px from the edges, or [top or bottom, left or right]
+  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'
+  iconBg: '#24484a', iconInk: '#fff', iconRadius: '14px',
+  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#7ee081', accentInk: '#0b2526',
+  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',
+};
+const CSS = `
+.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};
+  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}
+.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}
+.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}
+.am-icon.unread .am-dot{display:block}
+.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}
+@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}
+.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}
+.am-back.on{display:grid}
+.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;
+  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}
+.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}
+.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}
+.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}
+.am-go:disabled{opacity:.5;cursor:default}
+.am-log{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.am-log p.me{margin-left:auto;background:${LOOK.accent}33}.am-log p.table{background:none;color:${LOOK.mute};font-size:14px;padding:2px 4px}
+.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}
+.am-ask{display:flex;gap:8px}.am-ask input{flex:1;border:2px solid ${LOOK.line};border-radius:14px;padding:10px 12px;min-height:46px;font:16px ${LOOK.font};background:transparent;color:inherit}
+.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}
+.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}`;
+const esc = (s) =&gt; String(s).replace(/[&amp;&lt;&gt;"']/g, (c) =&gt; '&amp;#' + c.charCodeAt(0) + ';');
+let api, root, icon, back, isOpen = false, offs = [];
+function place(el) {
+  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);
+  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';
+  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';
+}
+const working = () =&gt; !!(api.chat.working &amp;&amp; api.chat.working()); // Claude is busy with an ask: the icon shows it
+function open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); const i = back.querySelector('.am-ask input'); if (i &amp;&amp; matchMedia('(any-hover: hover)').matches) i.focus(); }
+function close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }
+function draw() {
+  // Redrawing must not lose what the player is typing.
+  const was = back.querySelector('.am-ask input'), typed = was ? was.value : '', focused = was &amp;&amp; document.activeElement === was;
+  const g = api.game(), who = api.chat.who(), lines = api.chat.lines().slice(-30), items = api.items();
+  back.querySelector('.am-card').innerHTML =
+    '&lt;div&gt;&lt;h2&gt;' + esc(g.name) + '&lt;/h2&gt;&lt;p class="am-sub"&gt;' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '&lt;/p&gt;&lt;/div&gt;' +
+    '&lt;button class="am-go" data-act="resume"&gt;' + (api.guest ? 'Back to the table' : 'Resume') + '&lt;/button&gt;' +
+    (who ? '&lt;div&gt;&lt;h3&gt;Talk to ' + esc(who.name) + '&lt;/h3&gt;&lt;p class="am-sub"&gt;' + esc(who.line || '') + '&lt;/p&gt;&lt;/div&gt;' +
+      '&lt;div class="am-log" aria-live="polite"&gt;' + lines.map((l) =&gt; '&lt;p class="' + l.from + '"&gt;' + (l.options ? '&lt;b&gt;' + esc(l.text) + '&lt;/b&gt;&lt;span class="am-opts"&gt;' +
+        l.options.map((o, i) =&gt; '&lt;button class="am-go" data-pick="' + l.id + ':' + i + '"&gt;' + esc(o) + '&lt;/button&gt;').join('') + '&lt;/span&gt;' : esc(l.text)) + '&lt;/p&gt;').join('') + '&lt;/div&gt;' +
+      '&lt;form class="am-ask"&gt;&lt;input autocomplete="off" placeholder="' + esc(who.placeholder || 'Ask for any change') + '"' + (api.chat.busy() ? ' disabled' : '') + '&gt;&lt;button class="am-go"' + (api.chat.busy() ? ' disabled' : '') + '&gt;Ask&lt;/button&gt;&lt;/form&gt;'
+      : lines.length ? '&lt;div class="am-log"&gt;' + lines.slice(-5).map((l) =&gt; '&lt;p class="' + l.from + '"&gt;' + esc(l.text) + '&lt;/p&gt;').join('') + '&lt;/div&gt;' : '') +
+    (items.length ? '&lt;div class="am-items"&gt;' + items.map((m, i) =&gt; '&lt;button data-item="' + i + '"&gt;' + esc(m.label) + (m.sub ? '&lt;small&gt;' + esc(m.sub) + '&lt;/small&gt;' : '') + '&lt;/button&gt;').join('') + '&lt;/div&gt;' : '');
+  const log = back.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;
+  const now = back.querySelector('.am-ask input'); if (now &amp;&amp; typed) now.value = typed; if (now &amp;&amp; focused) now.focus();
+}
+return {
+  mount(el, a) {
+    api = a; root = el;
+    root.innerHTML = '&lt;style&gt;' + CSS + '&lt;/style&gt;&lt;button class="am-icon" aria-label="Pause menu"&gt;' +
+      (LOOK.icon === 'pause' ? '&lt;span class="am-bars"&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/span&gt;' : esc(LOOK.icon)) + '&lt;span class="am-dot"&gt;&lt;/span&gt;&lt;/button&gt;&lt;div class="am-back" role="dialog" aria-label="Pause menu"&gt;&lt;div class="am-card"&gt;&lt;/div&gt;&lt;/div&gt;';
+    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);
+    icon.addEventListener('click', open);
+    back.addEventListener('click', (e) =&gt; {
+      if (e.target === back) return close();
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.act === 'resume') close();
+      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }
+      else if (b.dataset.pick) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); }
+    });
+    back.addEventListener('submit', (e) =&gt; { e.preventDefault(); const i = back.querySelector('.am-ask input'), t = i.value.trim(); if (t) { i.value = ''; api.chat.send(t); } });
+    const keys = (e) =&gt; { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };
+    addEventListener('keydown', keys); offs.push(() =&gt; removeEventListener('keydown', keys));
+    offs.push(api.on('line', (l) =&gt; { if (l.options) open(); if (isOpen) draw(); else if (l.from !== 'me') icon.classList.add('unread'); }));
+    offs.push(api.on('update', () =&gt; { if (isOpen) draw(); icon.classList.toggle('working', working()); icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'); }));
+    offs.push(api.on('close', close));
+    icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu');
+  },
+  // The system asks before it swaps this menu for a new version, or before the game changes.
+  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },
+  open, close, isOpen: () =&gt; isOpen,
+};
+</pre>
+<p>=== snake/cartridge.json ===</p>
+<pre class="src" data-game="snake" data-file="cartridge.json">
+{ "name": "Snake", "parent": null, "pieces": ["grid"] }
+</pre>
+<p>=== light-cycles/rules.js ===</p>
+<pre class="src" data-game="light-cycles" data-file="rules.js">
+// Light Cycles: house rules forked from Snake. Two riders leave trails; touch a trail or wall and you're out.
+// Reuses the grid piece.
+const g = pieces.grid;
+const W = 32, H = 22;
+return {
+  meta: { name: 'Light Cycles', clock: 'tick', tickHz: 10, seats: { min: 2, max: 2 }, seatNames: ['Blue', 'Orange'] },
+  setup(seed, seats) {
+    return { riders: [{ trail: [[6, 11]], dir: 'R', alive: true }, { trail: [[25, 11]], dir: 'L', alive: true }], over: null };
+  },
+  legal(s, seat) {
+    if (s.over || !s.riders[seat].alive) return [];
+    return g.dirs.filter((d) =&gt; d !== g.opposite(s.riders[seat].dir)).map((d) =&gt; ({ dir: d }));
+  },
+  step(s, inputs) {
+    for (const { seat, input } of inputs) {
+      const r = s.riders[seat];
+      if (input.dir &amp;&amp; r &amp;&amp; input.dir !== g.opposite(r.dir)) r.dir = input.dir;
+    }
+    if (s.over) return s;
+    const taken = new Set(); s.riders.forEach((r) =&gt; r.trail.forEach((c) =&gt; taken.add(g.key(c))));
+    const heads = s.riders.map((r) =&gt; g.move(r.trail[r.trail.length - 1], r.dir, W, H, false));
+    s.riders.forEach((r, i) =&gt; {
+      if (!r.alive) return;
+      const h = heads[i];
+      if (!g.inside(h, W, H) || taken.has(g.key(h)) || (g.key(h) === g.key(heads[1 - i]))) r.alive = false;
+      else r.trail.push(h);
+    });
+    const alive = s.riders.map((r, i) =&gt; (r.alive ? i : -1)).filter((i) =&gt; i &gt;= 0);
+    if (alive.length &lt; 2) s.over = { winner: alive.length === 1 ? alive[0] : null };
+    return s;
+  },
+  observe(s, seat) {
+    return { w: W, h: H, snakes: s.riders.map((r) =&gt; r.trail.slice().reverse()), food: null, heading: s.riders[seat].dir };
+  },
+  isOver(s) {
+    if (!s.over) return null;
+    return { winner: s.over.winner, text: s.over.winner === null ? 'Both crashed: a draw' : ['Blue', 'Orange'][s.over.winner] + ' wins' };
+  },
+  invariants(s) {
+    const all = []; s.riders.forEach((r) =&gt; r.trail.forEach((c) =&gt; all.push(g.key(c))));
+    return new Set(all).size === all.length ? [] : ['two trails share a cell'];
+  },
+};
+</pre>
+<p>=== light-cycles/view.js ===</p>
+<pre class="src" data-game="light-cycles" data-file="view.js">
+// Light Cycles web view: a pinned copy of Snake's view (with the arrow pad). Changes to Snake do not reach it.
+const COLORS = ['#7ee081', '#5ec8ff', '#ff7a59', '#f5c242'];
+const CSS = `.sn{display:grid;gap:12px;justify-items:center;width:100%}
+.sn-status{min-height:44px;margin:0;padding:0 56px;display:flex;align-items:center;justify-content:center;text-align:center;font:600 19px/1.15 Fredoka,Nunito,sans-serif;color:#f3efe6}
+.sn canvas{max-width:100%;border-radius:10px;touch-action:none}
+
+.sn-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.sn-pad button{width:64px;height:64px;border:0;border-radius:14px;background:#24484a;color:#fff;font-size:26px}.sn-pad button.now{background:#7ee081;color:#0b2526}.sn-pad i{display:block}
+@media (pointer: fine){.sn-pad{display:none}} /* the arrow pad is for touch screens; with a mouse and keyboard, arrows/WASD */
+`;
+let root, api, cv, overAt = 0, onKey = null;
+// After a crash, any button, arrow key, WASD, space or tap starts the next round (after a short beat, so a key held at the crash doesn't skip the result).
+const again = () =&gt; { if (overAt &amp;&amp; Date.now() - overAt &gt; 600 &amp;&amp; api.newGame) { api.newGame(); return true; } return false; };
+return {
+  inputs: [{ dir: 'U' }, { dir: 'D' }, { dir: 'L' }, { dir: 'R' }],
+  keys: { ArrowUp: [0, { dir: 'U' }], ArrowDown: [0, { dir: 'D' }], ArrowLeft: [0, { dir: 'L' }], ArrowRight: [0, { dir: 'R' }],
+    w: [1, { dir: 'U' }], s: [1, { dir: 'D' }], a: [1, { dir: 'L' }], d: [1, { dir: 'R' }] },
+  mount(el, a) {
+    root = el; api = a;
+    el.innerHTML = '&lt;style&gt;' + CSS + '&lt;/style&gt;&lt;div class="sn"&gt;&lt;p class="sn-status" aria-live="polite"&gt;&lt;/p&gt;&lt;canvas&gt;&lt;/canvas&gt;&lt;div class="sn-pad"&gt;&lt;i&gt;&lt;/i&gt;&lt;button data-d="U"&gt;▲&lt;/button&gt;&lt;i&gt;&lt;/i&gt;&lt;button data-d="L"&gt;◀&lt;/button&gt;&lt;i&gt;&lt;/i&gt;&lt;button data-d="R"&gt;▶&lt;/button&gt;&lt;i&gt;&lt;/i&gt;&lt;button data-d="D"&gt;▼&lt;/button&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;';
+    cv = el.querySelector('canvas');
+    el.querySelector('.sn-pad').addEventListener('click', (e) =&gt; { const b = e.target.closest('[data-d]'); if (b &amp;&amp; !again()) api.send({ dir: b.dataset.d }); });
+    onKey = (e) =&gt; { if (overAt &amp;&amp; !e.target.closest('input,textarea,select') &amp;&amp; /^(Arrow|[wasd ]$|Enter)/i.test(e.key)) again(); };
+    if (typeof window !== 'undefined') window.addEventListener('keydown', onKey);
+    let sx = 0, sy = 0;
+    cv.addEventListener('touchstart', (e) =&gt; { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    cv.addEventListener('touchend', (e) =&gt; {
+      if (again()) return;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) &gt; 20) api.send({ dir: Math.abs(dx) &gt; Math.abs(dy) ? (dx &gt; 0 ? 'R' : 'L') : (dy &gt; 0 ? 'D' : 'U') });
+      else api.send(null); // a tap starts a paused game
+    });
+  },
+  render(o, info) {
+    overAt = info.over ? overAt || Date.now() : 0;
+    root.querySelector('.sn-status').textContent = (info.status || '') + (info.over &amp;&amp; info.isHost &amp;&amp; api.newGame ? '. Any button to go again' : '');
+    const box = Math.min(root.clientWidth || 640, 640), cell = Math.max(8, Math.floor(box / o.w));
+    if (cv.width !== o.w * cell) { cv.width = o.w * cell; cv.height = o.h * cell; }
+    const c = cv.getContext('2d');
+    c.fillStyle = '#0b2526'; c.fillRect(0, 0, cv.width, cv.height);
+    c.strokeStyle = '#e8d3a8'; c.lineWidth = 3; c.strokeRect(1, 1, cv.width - 2, cv.height - 2);
+    if (o.food) { c.fillStyle = '#ff5a4e'; c.beginPath(); c.arc((o.food[0] + 0.5) * cell, (o.food[1] + 0.5) * cell, cell * 0.38, 0, 7); c.fill(); }
+    o.snakes.forEach((sn, i) =&gt; {
+      c.fillStyle = COLORS[i % 4];
+      sn.forEach(([x, y], k) =&gt; { c.globalAlpha = k === 0 ? 1 : 0.8; c.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2); });
+    });
+    c.globalAlpha = 1;
+    root.querySelectorAll('.sn-pad [data-d]').forEach((b) =&gt; b.classList.toggle('now', b.dataset.d === o.heading));
+  },
+  unmount() { if (onKey &amp;&amp; typeof window !== 'undefined') window.removeEventListener('keydown', onKey); onKey = null; },
+  text(o) {
+    const g = Array.from({ length: o.h }, () =&gt; Array(o.w).fill('.'));
+    if (o.food) g[o.food[1]][o.food[0]] = '*';
+    o.snakes.forEach((sn, i) =&gt; sn.forEach(([x, y], k) =&gt; { if (g[y]) g[y][x] = k === 0 ? '@' : 'oxzk'[i]; }));
+    return g.map((r) =&gt; r.join('')).join('\n');
+  },
+};
+</pre>
+<p>=== light-cycles/menu.js ===</p>
+<pre class="src" data-game="light-cycles" data-file="menu.js">
+// Light Cycles' agent-pause menu. Forked from Snake's (itself from canon/menu.js); the icon sits top right, away from the arrow pad.
+// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.
+// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See MENU-SPEC.md.
+// Change LOOK first; most games need nothing else.
+const LOOK = {
+  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right
+  inset: 12,                  // px from the edges, or [top or bottom, left or right]
+  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'
+  iconBg: '#24484a', iconInk: '#fff', iconRadius: '14px',
+  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#5ec8ff', accentInk: '#0b2526',
+  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',
+};
+const CSS = `
+.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};
+  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}
+.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}
+.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}
+.am-icon.unread .am-dot{display:block}
+.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}
+@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}
+.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}
+.am-back.on{display:grid}
+.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;
+  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}
+.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}
+.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}
+.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}
+.am-go:disabled{opacity:.5;cursor:default}
+.am-log{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.am-log p.me{margin-left:auto;background:${LOOK.accent}33}.am-log p.table{background:none;color:${LOOK.mute};font-size:14px;padding:2px 4px}
+.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}
+.am-ask{display:flex;gap:8px}.am-ask input{flex:1;border:2px solid ${LOOK.line};border-radius:14px;padding:10px 12px;min-height:46px;font:16px ${LOOK.font};background:transparent;color:inherit}
+.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}
+.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}`;
+const esc = (s) =&gt; String(s).replace(/[&amp;&lt;&gt;"']/g, (c) =&gt; '&amp;#' + c.charCodeAt(0) + ';');
+let api, root, icon, back, isOpen = false, offs = [];
+function place(el) {
+  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);
+  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';
+  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';
+}
+const working = () =&gt; !!(api.chat.working &amp;&amp; api.chat.working()); // Claude is busy with an ask: the icon shows it
+function open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); const i = back.querySelector('.am-ask input'); if (i &amp;&amp; matchMedia('(any-hover: hover)').matches) i.focus(); }
+function close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }
+function draw() {
+  // Redrawing must not lose what the player is typing.
+  const was = back.querySelector('.am-ask input'), typed = was ? was.value : '', focused = was &amp;&amp; document.activeElement === was;
+  const g = api.game(), who = api.chat.who(), lines = api.chat.lines().slice(-30), items = api.items();
+  back.querySelector('.am-card').innerHTML =
+    '&lt;div&gt;&lt;h2&gt;' + esc(g.name) + '&lt;/h2&gt;&lt;p class="am-sub"&gt;' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '&lt;/p&gt;&lt;/div&gt;' +
+    '&lt;button class="am-go" data-act="resume"&gt;' + (api.guest ? 'Back to the table' : 'Resume') + '&lt;/button&gt;' +
+    (who ? '&lt;div&gt;&lt;h3&gt;Talk to ' + esc(who.name) + '&lt;/h3&gt;&lt;p class="am-sub"&gt;' + esc(who.line || '') + '&lt;/p&gt;&lt;/div&gt;' +
+      '&lt;div class="am-log" aria-live="polite"&gt;' + lines.map((l) =&gt; '&lt;p class="' + l.from + '"&gt;' + (l.options ? '&lt;b&gt;' + esc(l.text) + '&lt;/b&gt;&lt;span class="am-opts"&gt;' +
+        l.options.map((o, i) =&gt; '&lt;button class="am-go" data-pick="' + l.id + ':' + i + '"&gt;' + esc(o) + '&lt;/button&gt;').join('') + '&lt;/span&gt;' : esc(l.text)) + '&lt;/p&gt;').join('') + '&lt;/div&gt;' +
+      '&lt;form class="am-ask"&gt;&lt;input autocomplete="off" placeholder="' + esc(who.placeholder || 'Ask for any change') + '"' + (api.chat.busy() ? ' disabled' : '') + '&gt;&lt;button class="am-go"' + (api.chat.busy() ? ' disabled' : '') + '&gt;Ask&lt;/button&gt;&lt;/form&gt;'
+      : lines.length ? '&lt;div class="am-log"&gt;' + lines.slice(-5).map((l) =&gt; '&lt;p class="' + l.from + '"&gt;' + esc(l.text) + '&lt;/p&gt;').join('') + '&lt;/div&gt;' : '') +
+    (items.length ? '&lt;div class="am-items"&gt;' + items.map((m, i) =&gt; '&lt;button data-item="' + i + '"&gt;' + esc(m.label) + (m.sub ? '&lt;small&gt;' + esc(m.sub) + '&lt;/small&gt;' : '') + '&lt;/button&gt;').join('') + '&lt;/div&gt;' : '');
+  const log = back.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;
+  const now = back.querySelector('.am-ask input'); if (now &amp;&amp; typed) now.value = typed; if (now &amp;&amp; focused) now.focus();
+}
+return {
+  mount(el, a) {
+    api = a; root = el;
+    root.innerHTML = '&lt;style&gt;' + CSS + '&lt;/style&gt;&lt;button class="am-icon" aria-label="Pause menu"&gt;' +
+      (LOOK.icon === 'pause' ? '&lt;span class="am-bars"&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/span&gt;' : esc(LOOK.icon)) + '&lt;span class="am-dot"&gt;&lt;/span&gt;&lt;/button&gt;&lt;div class="am-back" role="dialog" aria-label="Pause menu"&gt;&lt;div class="am-card"&gt;&lt;/div&gt;&lt;/div&gt;';
+    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);
+    icon.addEventListener('click', open);
+    back.addEventListener('click', (e) =&gt; {
+      if (e.target === back) return close();
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.act === 'resume') close();
+      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }
+      else if (b.dataset.pick) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); }
+    });
+    back.addEventListener('submit', (e) =&gt; { e.preventDefault(); const i = back.querySelector('.am-ask input'), t = i.value.trim(); if (t) { i.value = ''; api.chat.send(t); } });
+    const keys = (e) =&gt; { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };
+    addEventListener('keydown', keys); offs.push(() =&gt; removeEventListener('keydown', keys));
+    offs.push(api.on('line', (l) =&gt; { if (l.options) open(); if (isOpen) draw(); else if (l.from !== 'me') icon.classList.add('unread'); }));
+    offs.push(api.on('update', () =&gt; { if (isOpen) draw(); icon.classList.toggle('working', working()); icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'); }));
+    offs.push(api.on('close', close));
+    icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu');
+  },
+  // The system asks before it swaps this menu for a new version, or before the game changes.
+  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },
+  open, close, isOpen: () =&gt; isOpen,
+};
+</pre>
+<p>=== light-cycles/cartridge.json ===</p>
+<pre class="src" data-game="light-cycles" data-file="cartridge.json">
+{ "name": "Light Cycles", "parent": "snake", "pieces": ["grid"] }
+</pre>
+</section>
+<script>window.GAMES = {"build":"mxci7dk1","shelf":"small-table","url":"","canonMenu":"// The agent-pause menu: the canonical one. Every game keeps its own copy as menu.js and makes it its own:\n// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.\n// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See MENU-SPEC.md.\n// Change LOOK first; most games need nothing else.\nconst LOOK = {\n  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right\n  inset: 12,                  // px from the edges, or [top or bottom, left or right]\n  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'\n  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',\n  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',\n  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',\n};\nconst CSS = `\n.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};\n  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}\n.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}\n.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}\n.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}\n.am-icon.unread .am-dot{display:block}\n.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}\n@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}\n.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}\n.am-back.on{display:grid}\n.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;\n  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}\n.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}\n.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}\n.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}\n.am-go:disabled{opacity:.5;cursor:default}\n.am-log{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}\n.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}\n.am-log p.me{margin-left:auto;background:${LOOK.accent}33}.am-log p.table{background:none;color:${LOOK.mute};font-size:14px;padding:2px 4px}\n.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}\n.am-ask{display:flex;gap:8px}.am-ask input{flex:1;border:2px solid ${LOOK.line};border-radius:14px;padding:10px 12px;min-height:46px;font:16px ${LOOK.font};background:transparent;color:inherit}\n.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}\n.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}`;\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nlet api, root, icon, back, isOpen = false, offs = [];\nfunction place(el) {\n  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);\n  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';\n  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';\n}\nconst working = () => !!(api.chat.working && api.chat.working()); // Claude is busy with an ask: the icon shows it\nfunction open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); const i = back.querySelector('.am-ask input'); if (i && matchMedia('(any-hover: hover)').matches) i.focus(); }\nfunction close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }\nfunction draw() {\n  // Redrawing must not lose what the player is typing.\n  const was = back.querySelector('.am-ask input'), typed = was ? was.value : '', focused = was && document.activeElement === was;\n  const g = api.game(), who = api.chat.who(), lines = api.chat.lines().slice(-30), items = api.items();\n  back.querySelector('.am-card').innerHTML =\n    '\u003cdiv>\u003ch2>' + esc(g.name) + '\u003c/h2>\u003cp class=\"am-sub\">' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '\u003c/p>\u003c/div>' +\n    '\u003cbutton class=\"am-go\" data-act=\"resume\">' + (api.guest ? 'Back to the table' : 'Resume') + '\u003c/button>' +\n    (who ? '\u003cdiv>\u003ch3>Talk to ' + esc(who.name) + '\u003c/h3>\u003cp class=\"am-sub\">' + esc(who.line || '') + '\u003c/p>\u003c/div>' +\n      '\u003cdiv class=\"am-log\" aria-live=\"polite\">' + lines.map((l) => '\u003cp class=\"' + l.from + '\">' + (l.options ? '\u003cb>' + esc(l.text) + '\u003c/b>\u003cspan class=\"am-opts\">' +\n        l.options.map((o, i) => '\u003cbutton class=\"am-go\" data-pick=\"' + l.id + ':' + i + '\">' + esc(o) + '\u003c/button>').join('') + '\u003c/span>' : esc(l.text)) + '\u003c/p>').join('') + '\u003c/div>' +\n      '\u003cform class=\"am-ask\">\u003cinput autocomplete=\"off\" placeholder=\"' + esc(who.placeholder || 'Ask for any change') + '\"' + (api.chat.busy() ? ' disabled' : '') + '>\u003cbutton class=\"am-go\"' + (api.chat.busy() ? ' disabled' : '') + '>Ask\u003c/button>\u003c/form>'\n      : lines.length ? '\u003cdiv class=\"am-log\">' + lines.slice(-5).map((l) => '\u003cp class=\"' + l.from + '\">' + esc(l.text) + '\u003c/p>').join('') + '\u003c/div>' : '') +\n    (items.length ? '\u003cdiv class=\"am-items\">' + items.map((m, i) => '\u003cbutton data-item=\"' + i + '\">' + esc(m.label) + (m.sub ? '\u003csmall>' + esc(m.sub) + '\u003c/small>' : '') + '\u003c/button>').join('') + '\u003c/div>' : '');\n  const log = back.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;\n  const now = back.querySelector('.am-ask input'); if (now && typed) now.value = typed; if (now && focused) now.focus();\n}\nreturn {\n  mount(el, a) {\n    api = a; root = el;\n    root.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cbutton class=\"am-icon\" aria-label=\"Pause menu\">' +\n      (LOOK.icon === 'pause' ? '\u003cspan class=\"am-bars\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>' : esc(LOOK.icon)) + '\u003cspan class=\"am-dot\">\u003c/span>\u003c/button>\u003cdiv class=\"am-back\" role=\"dialog\" aria-label=\"Pause menu\">\u003cdiv class=\"am-card\">\u003c/div>\u003c/div>';\n    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);\n    icon.addEventListener('click', open);\n    back.addEventListener('click', (e) => {\n      if (e.target === back) return close();\n      const b = e.target.closest('button'); if (!b) return;\n      if (b.dataset.act === 'resume') close();\n      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }\n      else if (b.dataset.pick) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); }\n    });\n    back.addEventListener('submit', (e) => { e.preventDefault(); const i = back.querySelector('.am-ask input'), t = i.value.trim(); if (t) { i.value = ''; api.chat.send(t); } });\n    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };\n    addEventListener('keydown', keys); offs.push(() => removeEventListener('keydown', keys));\n    offs.push(api.on('line', (l) => { if (l.options) open(); if (isOpen) draw(); else if (l.from !== 'me') icon.classList.add('unread'); }));\n    offs.push(api.on('update', () => { if (isOpen) draw(); icon.classList.toggle('working', working()); icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'); }));\n    offs.push(api.on('close', close));\n    icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu');\n  },\n  // The system asks before it swaps this menu for a new version, or before the game changes.\n  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },\n  open, close, isOpen: () => isOpen,\n};\n","games":[{"id":"gravity-four","name":"Gravity Four","parent":null,"pieces":{},"fileList":["rules.js","view.js","menu.js","scenarios.json","cartridge.json"]},{"id":"snake","name":"Snake","parent":null,"pieces":{"grid":"// Piece: grid movement. Used by Snake and by Light Cycles (forked from Snake).\nconst D = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };\nconst OPP = { U: 'D', D: 'U', L: 'R', R: 'L' };\nreturn {\n  dirs: Object.keys(D),\n  opposite: (d) => OPP[d],\n  move([x, y], d, w, h, wrap) {\n    let nx = x + D[d][0], ny = y + D[d][1];\n    if (wrap) { nx = (nx + w) % w; ny = (ny + h) % h; }\n    return [nx, ny];\n  },\n  inside: ([x, y], w, h) => x >= 0 && y >= 0 && x \u003c w && y \u003c h,\n  key: ([x, y]) => x + ',' + y,\n  freeCell(w, h, taken, int) {\n    for (let tries = 0; tries \u003c 500; tries++) {\n      const c = [int(w), int(h)];\n      if (!taken.has(c[0] + ',' + c[1])) return c;\n    }\n    return null;\n  },\n};\n"},"fileList":["rules.js","view.js","menu.js","cartridge.json"]},{"id":"light-cycles","name":"Light Cycles","parent":"snake","pieces":{"grid":"// Piece: grid movement. Used by Snake and by Light Cycles (forked from Snake).\nconst D = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };\nconst OPP = { U: 'D', D: 'U', L: 'R', R: 'L' };\nreturn {\n  dirs: Object.keys(D),\n  opposite: (d) => OPP[d],\n  move([x, y], d, w, h, wrap) {\n    let nx = x + D[d][0], ny = y + D[d][1];\n    if (wrap) { nx = (nx + w) % w; ny = (ny + h) % h; }\n    return [nx, ny];\n  },\n  inside: ([x, y], w, h) => x >= 0 && y >= 0 && x \u003c w && y \u003c h,\n  key: ([x, y]) => x + ',' + y,\n  freeCell(w, h, taken, int) {\n    for (let tries = 0; tries \u003c 500; tries++) {\n      const c = [int(w), int(h)];\n      if (!taken.has(c[0] + ',' + c[1])) return c;\n    }\n    return null;\n  },\n};\n"},"fileList":["rules.js","view.js","menu.js","cartridge.json"]}]};
+// The games' files are the plain-text blocks above (readable without running anything); the page reads them from there.
+for (const g of GAMES.games) { g.files = {}; for (const p of document.querySelectorAll('#game-files pre.src')) if (p.dataset.game === g.id) g.files[p.dataset.file] = p.textContent; }</script>
 <script src="trystero.js"></script>
 <script>// Browser build only: the same room calls the shell uses inside claude.ai, over direct WebRTC
 // (Trystero, meeting through public Nostr relays). Used when the page runs outside claude.ai.
@@ -157,13 +811,40 @@ const Core = (() => {
     if (!v || !v.mount || !v.render) throw new Error('the view needs mount and render');
     v.inputs = v.inputs || []; return v;
   }
+  // A game's agent-pause menu (menu.js): mount(el, api) draws its icon and the menu itself. See MENU-SPEC.md.
+  function compileMenu(src, pieces) {
+    const m = body(src, pieces);
+    if (!m || typeof m.mount !== 'function') throw new Error('the menu needs mount');
+    return m;
+  }
   function compilePieces(srcs) { const p = {}; for (const [n, s] of Object.entries(srcs || {})) p[n] = body(s, p); return p; }
+  // A game is a folder of as many files as it needs. rules.js, view.js and menu.js are the entry points; every other
+  // file reaches them through pieces, under its own path: a .json file parsed, a .js file run (its BODY returns a value),
+  // any other text as it is. Files the view uses (view.js, menu.js, anything under looks/) are looks; the rest are rules.
+  const ENTRY = ['rules.js', 'view.js', 'menu.js', 'scenarios.json', 'cartridge.json'];
+  const isLooks = (f) => f === 'view.js' || f === 'menu.js' || f.startsWith('looks/');
+  function ownPieces(files, side, shared) {
+    const p = { ...(shared || {}) };
+    const own = Object.keys(files || {}).filter((f) => !ENTRY.includes(f) && (side !== 'rules' || !isLooks(f))).sort();
+    for (const f of own.filter((f) => !f.endsWith('.js'))) p[f] = f.endsWith('.json') ? JSON.parse(files[f]) : files[f];
+    for (const f of own.filter((f) => f.endsWith('.js'))) { try { p[f] = body(files[f], p); } catch (e) { throw new Error(f + ': ' + e.message); } }
+    return p;
+  }
+  // JSON laid out so line-range reads work: anything short stays on one line, anything long gets one entry per line.
+  function jsonLines(v, ind = '') {
+    const s = JSON.stringify(v);
+    if (v === null || typeof v !== 'object' || s.length <= 300) return s;
+    const i2 = ind + ' ';
+    if (Array.isArray(v)) return '[\n' + v.map((x) => i2 + jsonLines(x, i2)).join(',\n') + '\n' + ind + ']';
+    return '{\n' + Object.entries(v).map(([k, x]) => i2 + JSON.stringify(k) + ': ' + jsonLines(x, i2)).join(',\n') + '\n' + ind + '}';
+  }
   function apply(rules, state, batch, seed, tick) {
     const next = rules.step(clone(state), batch, ctx(seed, tick));
     if (next == null) throw new Error('step returned nothing');
     return clone(next); // must stay plain JSON
   }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const fp = (s) => { let h = 2166136261; s = String(s || ''); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + '.' + s.length; };
 
   // A table plays one game at a time. game = {id, name, files: {'rules.js', 'view.js', ...}, pieces}
   function table(abilities = {}) {
@@ -174,7 +855,8 @@ const Core = (() => {
     T.on = (ev, fn) => { (subs[ev] ||= []).push(fn); return () => (subs[ev] = subs[ev].filter((f) => f !== fn)); };
     T.emit = emit;
     T.load = (game, keep) => {
-      stop(); T.game = game; T.pieces = compilePieces(game.pieces); T.rules = compileRules(game.files['rules.js'], T.pieces);
+      stop(); T.game = game; T.shared = compilePieces(game.pieces); T.pieces = ownPieces(game.files, 'all', T.shared);
+      T.rules = compileRules(game.files['rules.js'], ownPieces(game.files, 'rules', T.shared));
       const m = T.rules.meta.seats;
       if (!keep) { T.seats = Array.from({ length: m.max }, (_, i) => ({ name: (T.rules.meta.seatNames || [])[i] || 'Seat ' + (i + 1), kind: 'local' })); newGame(); }
       T.kept = !!keep; emit('game', game); emit('change');
@@ -215,10 +897,11 @@ const Core = (() => {
     T.port = async ({ scope, files, note, by }) => {
       if (!T.gate) throw new Error('no gate on this table');
       const was = T.loading; T.setLoading(was || 'Checking a change…');
-      const res = T.gate({ game: T.game, scope, files, live: T.state, seats: T.seats.length, hosted: T.hosted, pieces: T.pieces });
+      const res = T.gate({ game: T.game, scope, files, live: T.state, seats: T.seats.length, hosted: T.hosted, pieces: T.shared });
       if (res.ok) {
         const game = { ...T.game, files: { ...T.game.files, ...res.files } };
-        T.game = game; T.rules = res.rules;
+        for (const f of res.removed || []) delete game.files[f];
+        T.game = game; T.rules = res.rules; T.pieces = res.pieces;
         if (res.migrated) T.state = res.migrated;
         T.log.push({ tick: T.tick, rules: true, scope: res.scope, note });
         emit('version', { game, scope: res.scope, files: Object.keys(res.files), note, by, touched: res.touched });
@@ -227,7 +910,7 @@ const Core = (() => {
       T.setLoading(was || null);
       return { ok: res.ok, scope: res.scope, touched: res.touched, steps: res.steps, ms: res.ms };
     };
-    T.snapshot = () => ({ game: T.game.id, files: T.game.files, seed: T.seed, tick: T.tick, state: T.state, log: T.log, seats: T.seats, at: Date.now() });
+    T.snapshot = () => ({ game: T.game.id, rules: fp(T.game.files['rules.js']), seed: T.seed, tick: T.tick, state: T.state, log: T.log, seats: T.seats, at: Date.now() });
     T.restore = (s) => { T.seed = s.seed; T.tick = s.tick; T.state = s.state; T.log = s.log || []; T.seats = s.seats; T.paused = T.rules.meta.clock === 'tick'; emit('change'); };
     return T;
   }
@@ -238,7 +921,7 @@ const Core = (() => {
     for (const e of log) if (e.batch) s = apply(rules, s, e.batch, seed, e.tick); else if (e.rules && rules.migrate) s = rules.migrate(s);
     return s;
   }
-  return { clone, mulberry, ctx, compileRules, compileView, compilePieces, apply, table, replay, same };
+  return { clone, mulberry, ctx, compileRules, compileView, compileMenu, compilePieces, ownPieces, isLooks, ENTRY, jsonLines, fp, apply, table, replay, same };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -247,7 +930,7 @@ if (typeof module !== 'undefined') module.exports = Core;
 const Gate = (() => {
   const C = typeof Core !== 'undefined' ? Core : require('./core.js');
   let drawer = null; // (viewSrc, pieces, samples:[{obs, info}]) -> throws if drawing breaks
-  const LOOKS = ['view.js', 'rules.js'];
+  let menuTry = null; // (menuSrc, pieces) -> throws if the menu can't be opened, or has no chat when Claude is there
 
   function randomBatch(rules, s, seats, r) {
     if (rules.meta.clock === 'turn') {
@@ -275,11 +958,15 @@ const Gate = (() => {
     return out;
   };
 
+  function runScenario(rules, sc, seats) {
+    let s = sc.state ? C.clone(sc.state) : rules.setup(sc.seed || 1, sc.seats || seats), t = 0;
+    for (const b of sc.steps || []) s = C.apply(rules, s, b, sc.seed || 1, ++t);
+    return s;
+  }
   function scenarios(rules, list, seats) {
     let n = 0;
     for (const sc of list) {
-      let s = sc.state ? C.clone(sc.state) : rules.setup(sc.seed || 1, sc.seats || seats), t = 0;
-      for (const b of sc.steps || []) s = C.apply(rules, s, b, sc.seed || 1, ++t);
+      const s = runScenario(rules, sc, seats);
       const e = sc.expect || {};
       if ('over' in e) {
         const o = rules.isOver(s);
@@ -292,8 +979,9 @@ const Gate = (() => {
     return n + ' scenario' + (n === 1 ? '' : 's') + ' hold';
   }
 
-  // Sampled moments for the view check: start, mid-game, game over.
-  function samples(rules, seats) {
+  // Sampled moments for the view check: start, mid-game, game over, and where each scenario ends
+  // (so a moment random play can't reach, like a fish on the line, still gets drawn and its buttons count as reachable).
+  function samples(rules, seats, list) {
     const out = [], legalSeen = [];
     const add = (s, label) => { for (let k = 0; k < seats; k++) out.push({ label, seat: k, obs: rules.observe(s, k), over: rules.isOver(s) }); };
     const start = rules.setup(3, seats); add(start, 'start');
@@ -304,6 +992,7 @@ const Gate = (() => {
       if (!over && rules.isOver(s)) over = s;
     });
     if (mid) add(mid, 'mid-game'); if (over) add(over, 'game over');
+    for (const sc of list || []) { const s = runScenario(rules, sc, seats); add(s, 'scenario "' + sc.name + '"'); for (let k = 0; k < seats; k++) legalSeen.push(...rules.legal(s, k)); }
     return { out, legalSeen };
   }
 
@@ -320,18 +1009,25 @@ const Gate = (() => {
       catch (e) { steps.push({ name, ok: false, ms: Date.now() - s, note: String(e.message || e) }); return false; }
     };
     files = files || {};
-    const changed = Object.keys(files).filter((f) => files[f] !== game.files[f]);
-    scope = scope === 'looks' || (!scope && changed.every((f) => f === 'view.js')) ? 'looks' : 'rules';
-    const all = { ...game.files, ...files };
-    const oldRules = C.compileRules(game.files['rules.js'] || all['rules.js'], pieces);
-    let rules = oldRules, migrated = null, added = [];
+    // A file set to null is removed. Any file may be added: a game is as many files as it needs.
+    const changed = Object.keys(files).filter((f) => files[f] !== game.files[f] && !(files[f] == null && !(f in game.files)));
+    const removed = changed.filter((f) => files[f] == null);
+    scope = scope === 'looks' || (!scope && changed.every(C.isLooks)) ? 'looks' : 'rules';
+    const all = { ...game.files, ...files }; for (const f of removed) delete all[f];
+    const oldRules = C.compileRules(game.files['rules.js'] || all['rules.js'], C.ownPieces(game.files['rules.js'] ? game.files : all, 'rules', pieces));
+    let rules = oldRules, migrated = null, added = [], allPieces = null;
     const ok =
       run('Change stays in its scope', () => {
         if (!changed.length) throw new Error('nothing changed');
-        if (scope === 'looks') { const out = changed.filter((f) => !LOOKS.includes(f)); if (out.length) throw new Error(out.join(', ') + ' is not part of the looks'); }
+        if (scope === 'looks') { const out = changed.filter((f) => !C.isLooks(f) && f !== 'rules.js'); if (out.length) throw new Error(out.join(', ') + ' is not part of the looks (looks are view.js, menu.js and files under looks/)'); }
+        for (const f of ['rules.js', 'view.js', 'menu.js']) if (removed.includes(f)) throw new Error(f + ' can be changed but not removed');
         return (scope === 'looks' ? 'looks: ' : 'rules: ') + changed.join(', ');
       }) &&
-      run('Rules compile and meet the contract', () => { rules = C.compileRules(all['rules.js'], pieces); seats = Math.min(Math.max(seats, rules.meta.seats.min), rules.meta.seats.max); }) &&
+      run('Rules compile and meet the contract', () => {
+        rules = C.compileRules(all['rules.js'], C.ownPieces(all, 'rules', pieces)); allPieces = C.ownPieces(all, 'all', pieces);
+        seats = Math.min(Math.max(seats, rules.meta.seats.min), rules.meta.seats.max);
+        const n = Object.keys(all).filter((f) => !C.ENTRY.includes(f)).length; return n ? 'and ' + n + ' more file' + (n === 1 ? '' : 's') : '';
+      }) &&
       run('The game plays the same (looks only)', () => {
         if (!changed.includes('rules.js')) return 'rules untouched';
         for (const seed of [5, 6, 7]) {
@@ -367,25 +1063,32 @@ const Gate = (() => {
       }) &&
       run('Scenarios', () => { const list = all['scenarios.json'] ? JSON.parse(all['scenarios.json']) : []; return list.length ? scenarios(rules, list, seats) : 'none yet'; }) &&
       run('Views draw every seat', () => {
-        const { out, legalSeen } = samples(rules, seats);
-        const view = C.compileView(all['view.js'], pieces);
+        const { out, legalSeen } = samples(rules, seats, all['scenarios.json'] ? JSON.parse(all['scenarios.json']) : []);
+        const view = C.compileView(all['view.js'], allPieces);
         const bad = view.inputs.filter((i) => !legalSeen.some((l) => C.same(l, i)));
         if (bad.length) throw new Error('the view sends ' + JSON.stringify(bad[0]) + ', which is never a legal move (a dead button)');
         if (!drawer) return 'no drawing here; contract and inputs checked';
-        drawer(all['view.js'], pieces, out.map((x) => ({ obs: x.obs, info: { seat: x.seat, canAct: !x.over, isHost: true, over: x.over, names: [] }, label: x.label })));
+        drawer(all['view.js'], allPieces, out.map((x) => ({ obs: x.obs, info: { seat: x.seat, canAct: !x.over, isHost: true, over: x.over, names: [] }, label: x.label })));
         return out.length + ' moments drawn; ' + view.inputs.length + ' inputs all legal';
+      }) &&
+      run('Has its agent-pause menu', () => {
+        const src = all['menu.js'];
+        if (!src) throw new Error('there is no menu.js; every game brings its own agent-pause menu (start from a copy of the canonical one)');
+        C.compileMenu(src, allPieces);
+        if (!menuTry) return 'no drawing here; the menu compiles';
+        return menuTry(src, allPieces);
       }) &&
       run('Plays with every ability answering no', () => {
         const t = C.table({}); t.load({ ...game, files: all }); const r = C.mulberry(9);
         for (let i = 0; i < 200; i++) { if (t.over()) t.newGame(); const b = randomBatch(t.rules, t.state, t.seats.length, r) || []; t.advance(b); }
         return 'no drawing, storage, Claude or hosting needed';
       }) &&
-      run('Determinism scan', () => { const h = scan(all['rules.js']); if (h.length) throw new Error('rules use ' + h.join(', ')); }, hosted ? null : 'only once hosted');
-    const name = (f) => ({ 'view.js': 'the view', 'rules.js': scope === 'looks' ? 'what players see' + (added.length ? ' (+' + added.join(', ') + ')' : '') : 'the rules', 'scenarios.json': 'the scenarios', 'cartridge.json': 'the game details' })[f] || f;
+      run('Determinism scan', () => { for (const f of Object.keys(all).filter((f) => f.endsWith('.js') && !C.isLooks(f))) { const h = scan(all[f]); if (h.length) throw new Error(f + ' uses ' + h.join(', ')); } }, hosted ? null : 'only once hosted');
+    const name = (f) => ({ 'view.js': 'the view', 'menu.js': 'the pause menu', 'rules.js': scope === 'looks' ? 'what players see' + (added.length ? ' (+' + added.join(', ') + ')' : '') : 'the rules', 'scenarios.json': 'the scenarios', 'cartridge.json': 'the game details' })[f] || (removed.includes(f) ? 'removed ' : '') + f;
     const touched = (scope === 'looks' ? 'Looks only: ' : 'Rules change: ') + changed.map(name).join(' and ');
-    return { ok, steps, rules, migrated, scope, touched, files: Object.fromEntries(changed.map((f) => [f, all[f]])), ms: Date.now() - t0 };
+    return { ok, steps, rules, pieces: allPieces, migrated, scope, touched, removed, files: Object.fromEntries(changed.filter((f) => !removed.includes(f)).map((f) => [f, all[f]])), ms: Date.now() - t0 };
   }
-  return { check, setDrawer: (d) => (drawer = d), randomBatch, play };
+  return { check, setDrawer: (d) => (drawer = d), setMenuTry: (f) => (menuTry = f), randomBatch, play };
 })();
 if (typeof module !== 'undefined') module.exports = Gate;
 </script>
@@ -438,8 +1141,9 @@ const ST = (() => {
   return ST;
 })();
 
-// Module: web drawing. Mounts the current game's view full size, maps keys, shows the status line,
-// Claude's loading message, a few spoken lines, and the drawer that other modules add items to.
+// Module: web drawing. Mounts the current game's view full size, maps keys, works out the status text (the view shows it),
+// shows Claude's loading message, and the system's pages (invite, versions, seats) that menu items open.
+// No bar, no menu button, no prompt line: the game's own agent-pause menu (menu-host.js mounts it) holds those.
 ST.add('draw-web', (ST) => {
   if (ST.abilities.draw !== 'web') return;
   const T = ST.table, $ = (s) => document.querySelector(s);
@@ -450,11 +1154,16 @@ ST.add('draw-web', (ST) => {
   ST.remote = null;
   ST.mountView = (src) => {
     viewSrc = src;
-    try { view = Core.compileView(src, T.pieces); view.mount($('#stage'), { send: (input) => ST.input(input, 0) }); }
-    catch (e) { view = null; $('#stage').textContent = 'This view could not be drawn: ' + e.message; }
+    // A view may own things the page can't see (a frame loop, page-wide keys, a WebGL context): let it let go first.
+    if (view && view.unmount) try { view.unmount(); } catch (e) { console.error('unmount', e); }
+    try { view = Core.compileView(src, T.pieces); $('#table').classList.toggle('fill', !!view.fill); view.mount($('#stage'), { send: (input) => ST.input(input, 0), newGame }); }
+    catch (e) { view = null; $('#table').classList.remove('fill'); $('#stage').textContent = 'This view could not be drawn: ' + e.message; }
     ST.redraw();
   };
+  // A view may start the next round itself (say, any button after game over). Not on a guest's screen, not under the menu.
+  const newGame = () => { if (ST.remote || ST.menuOpen || T.loading) return false; T.newGame(); if (T.rules.meta.clock === 'tick') T.resume(); return true; };
   ST.input = (input, idx) => {
+    if (ST.menuOpen) return; // the agent-pause menu is open: the table waits
     if (input == null) { if (!ST.remote && T.rules.meta.clock === 'tick' && T.paused) T.resume(); return; }
     if (ST.remote) return ST.remote.send(input);
     const seat = ST.route ? ST.route(input, idx) : 0;
@@ -471,55 +1180,45 @@ ST.add('draw-web', (ST) => {
       info = { seat, canAct: !over && !T.loading && T.legal(seat).length > 0, isHost: true, over, names: T.seats.map((s) => s.name) };
       status = over ? over.text : T.rules.meta.clock === 'tick' ? (T.paused ? 'Paused' : 'Playing') : turnText();
     }
-    $('#start').hidden = !(!ST.remote && T.rules && T.rules.meta.clock === 'tick' && T.paused && !T.over() && !T.loading);
-    $('#status').textContent = status || '';
-    if (view && obs) try { view.render(obs, info); } catch (e) { $('#status').textContent = 'The view broke while drawing: ' + e.message; }
+    $('#start').hidden = !(!ST.remote && !ST.menuOpen && T.rules && T.rules.meta.clock === 'tick' && T.paused && !T.over() && !T.loading);
+    lastStatus = status || '';
+    if (info) info.status = lastStatus; // the game's view shows it where it likes
+    if (view && obs) try { view.render(obs, info); } catch (e) { if (e.message !== broke) { broke = e.message; ST.say('The view broke while drawing: ' + e.message); } }
   }
+  let lastStatus = '', broke = null;
+  ST.statusText = () => lastStatus;
   function turnText() {
     const who = T.seats.findIndex((s, i) => T.legal(i).length);
     if (who < 0) return '';
     const s = T.seats[who];
     return s.name + ' to play' + (s.kind === 'local' && T.seats.filter((x) => x.kind === 'local').length < T.seats.length ? ' (you)' : s.kind === 'bot' ? ' (computer)' : s.kind === 'remote' ? ' (' + (s.nick || 'guest') + ')' : '');
   }
-  T.on('game', (g) => { $('#title').textContent = g.name; ST.mountView(g.files['view.js']); });
+  T.on('game', (g) => { ST.mountView(g.files['view.js']); });
   T.on('version', (v) => { if (v.game.id === T.game.id && v.game.files['view.js'] !== viewSrc && !ST.remote) ST.mountView(v.game.files['view.js']); });
   T.on('change', ST.redraw); T.on('paused', ST.redraw);
   T.on('loading', (text) => { $('#loading').classList.toggle('on', !!text); $('#loading-text').textContent = text || ''; if (!text) $('#loading-sub').textContent = ''; ST.redraw(); });
   T.on('crash', (e) => ST.say('The rules crashed: ' + (e.message || e) + '.'));
   $('#start').addEventListener('click', () => ST.input(null));
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input,select,textarea') || !view || !view.keys) return;
+    // Escape closes a system page first (back to the game's menu), before the menu sees it.
+    if (e.key === 'Escape' && $('#drawer').classList.contains('on')) { e.preventDefault(); e.stopPropagation(); $('#drawer').classList.remove('on'); return; }
+    if (e.target.closest('input,select,textarea') || ST.menuOpen || !view || !view.keys) return;
     const k = view.keys[e.key] || view.keys[e.key.toLowerCase()];
     if (k) { e.preventDefault(); ST.input(k[1], k[0]); } else if (e.key === ' ') ST.input(null);
   });
   addEventListener('resize', ST.redraw);
 
-  // Spoken lines: Claude's one-liners and judgement questions. Only the last few stay.
-  ST.say = (text, me) => {
-    const p = document.createElement('p'); p.textContent = text; if (me) p.className = 'me';
-    $('#say').append(p); while ($('#say').children.length > 3) $('#say').firstChild.remove();
-    p.scrollIntoView({ block: 'nearest' });
-    clearTimeout(ST.sayT); ST.sayT = setTimeout(() => { for (const x of [...$('#say').children]) if (!x.querySelector('button')) x.remove(); }, 20000);
-  };
-  ST.ask = (question, options) => new Promise((resolve) => {
-    const p = document.createElement('p'); p.innerHTML = '<b>' + esc(question) + '</b><span class="opts">' + options.map((o, i) => '<button class="go" data-i="' + i + '">' + esc(o) + '</button>').join('') + '</span>';
-    p.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; p.remove(); resolve(options[+b.dataset.i]); });
-    $('#say').append(p); p.scrollIntoView({ block: 'nearest' });
-  });
-
-  // The drawer. Modules add items; an item shows only when its module can honour it (no dead buttons).
+  // The system's pages. Menu items (ST.menu) open them over the game's menu; the game's menu lists the items.
+  // An item shows only when its module can honour it (no dead buttons).
   ST.sheet = (title, html, bind) => {
+    { const old = $('#sheet'), el = old.cloneNode(false); old.replaceWith(el); } // a fresh sheet each time, so click handlers don't pile up
     $('#sheet').innerHTML = '<h2>' + esc(title) + '<button class="icon" style="background:none" id="close" aria-label="Close">✕</button></h2>' + html;
     $('#drawer').classList.add('on'); if (bind) bind($('#sheet'));
   };
-  ST.close = () => $('#drawer').classList.remove('on');
-  function menu() {
-    const items = ST.menu.filter((m) => !m.when || m.when());
-    ST.sheet(T.game.name, items.map((m, i) => '<button class="item" data-m="' + i + '">' + esc(m.label) + (m.sub ? '<small>' + esc(m.sub()) + '</small>' : '') + '</button>').join(''),
-      (el) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) items[+b.dataset.m].run(); }));
-  }
-  $('#menu-btn').addEventListener('click', menu);
-  $('#drawer').addEventListener('click', (e) => { if (e.target.id === 'drawer' || e.target.closest('#close')) ST.close(); });
+  // Done with a page or an item: close the page and the game's menu, back to the table.
+  ST.close = () => { $('#drawer').classList.remove('on'); T.emit('menu-close'); };
+  // The page's ✕ or a tap outside: back to the game's menu.
+  $('#drawer').addEventListener('click', (e) => { if (e.target.id === 'drawer' || e.target.closest('#close')) $('#drawer').classList.remove('on'); });
   ST.menu.push({ label: 'New game', when: () => !ST.remote, run: () => { T.newGame(); ST.close(); } });
   ST.menu.push({ label: 'Games', sub: () => 'Switch to another game', when: () => !ST.remote && Object.keys(ST.games).length > 1, run: () => {
     ST.sheet('Games', Object.values(ST.games).map((g) => '<button class="item' + (g.id === T.game.id ? ' now' : '') + '" data-g="' + esc(g.id) + '">' + esc(g.name) + (g.parent ? '<small>House rules of ' + esc(ST.games[g.parent]?.name || g.parent) + '</small>' : '') + '</button>').join(''),
@@ -534,6 +1233,7 @@ ST.add('draw-web', (ST) => {
       for (const s of samples) {
         box.innerHTML = ''; const v = Core.compileView(src, pieces); v.mount(box, { send() {} });
         try { v.render(s.obs, s.info); if (v.text) v.text(s.obs); } catch (e) { throw new Error('drawing "' + s.label + '" for seat ' + (s.info.seat + 1) + ' threw: ' + e.message); }
+        finally { if (v.unmount) try { v.unmount(); } catch (e) {} }
       }
     } finally { box.remove(); }
   });
@@ -602,122 +1302,402 @@ ST.add('pass-play', (ST) => {
 });
 
 // Module: files and versions. Each game is a folder of files; every change that passes the gate is a version.
+// Version history (git is optional): each file is stored once, under a fingerprint of its contents (git's blob id, so a
+// folder under git lines up), and a version is a short list of paths and fingerprints plus its parent, scope and note.
 // Keeps them where this surface can (this browser, and Claude's store when there is one, so Claude Code sees them),
-// takes changes from Claude Code through that store, and resumes the table after a reload.
+// takes changes from Claude Code through that store (each naming the version it began from), and resumes the table after a reload.
 ST.add('files', (ST) => {
   const T = ST.table;
+  let full = false;
   const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
-    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  const key = (files) => (files['rules.js'] || '') + '\u0000' + (files['view.js'] || '') + '\u0000' + (files['scenarios.json'] || '');
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { roomGone(); return false; } } };
+  // Say once when this browser runs out of room, instead of failing quietly.
+  const roomGone = () => { if (full) return; full = true; setTimeout(() => ST.say && ST.say('This browser is out of room for versions. The game still works; new versions are kept ' + (ST.cap.db ? "in Claude's store" : 'only until you close the page') + '.'), 0); };
+
+  // Git's blob id: sha1 of "blob <bytes>\0<contents>". Small, synchronous, no library.
+  function sha1(bytes) {
+    const l = bytes.length, w = new Uint32Array(80), n = ((l + 8) >> 6) + 1, m = new Uint32Array(n * 16);
+    for (let i = 0; i < l; i++) m[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
+    m[l >> 2] |= 0x80 << (24 - (l % 4) * 8); m[n * 16 - 1] = l * 8;
+    let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476, e0 = 0xc3d2e1f0;
+    for (let j = 0; j < m.length; j += 16) {
+      let a = a0, b = b0, c = c0, d = d0, e = e0;
+      for (let i = 0; i < 80; i++) {
+        if (i < 16) w[i] = m[j + i]; else { const x = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]; w[i] = (x << 1) | (x >>> 31); }
+        const f = i < 20 ? (b & c) | (~b & d) : i < 40 ? b ^ c ^ d : i < 60 ? (b & c) | (b & d) | (c & d) : b ^ c ^ d;
+        const k = i < 20 ? 0x5a827999 : i < 40 ? 0x6ed9eba1 : i < 60 ? 0x8f1bbcdc : 0xca62c1d6;
+        const t = (((a << 5) | (a >>> 27)) + f + e + k + w[i]) >>> 0; e = d; d = c; c = ((b << 30) | (b >>> 2)) >>> 0; b = a; a = t;
+      }
+      a0 = (a0 + a) >>> 0; b0 = (b0 + b) >>> 0; c0 = (c0 + c) >>> 0; d0 = (d0 + d) >>> 0; e0 = (e0 + e) >>> 0;
+    }
+    return [a0, b0, c0, d0, e0].map((x) => x.toString(16).padStart(8, '0')).join('');
+  }
+  const enc = new TextEncoder(), ids = new Map();
+  const blobId = (text) => { let id = ids.get(text); if (!id) { const b = enc.encode(text), h = enc.encode('blob ' + b.length + '\0'), all = new Uint8Array(h.length + b.length); all.set(h); all.set(b, h.length); id = sha1(all); ids.set(text, id); } return id; };
+
+  // Files stored once by contents. A version names them.
+  const blobs = new Map();
+  const put = (text) => { const id = blobId(text); if (!blobs.has(id)) { blobs.set(id, text); try { if (localStorage.getItem('st.b.' + id) == null) localStorage.setItem('st.b.' + id, text); } catch (e) { roomGone(); } } return id; };
+  const blob = (id) => { if (blobs.has(id)) return blobs.get(id); let t = null; try { t = localStorage.getItem('st.b.' + id); } catch (e) {} if (t != null) blobs.set(id, t); return t; };
+  const manifest = (files) => Object.fromEntries(Object.keys(files).sort().map((f) => [f, put(files[f])]));
+  const verId = (man) => sha1(enc.encode(Object.entries(man).map(([f, b]) => b + ' ' + f).join('\n'))).slice(0, 12);
+  const filesOf = (v) => { const out = {}; for (const [f, b] of Object.entries(v.files)) { const t = blob(b); if (t == null) return null; out[f] = t; } return out; };
+  const idOf = (files) => verId(manifest(files));
+  ST.filesOf = filesOf; ST.blobId = blobId; ST.versionId = idOf;
   ST.versions = {};
+  ST.head = (game) => { const list = ST.versions[game] || [], id = idOf(ST.games[game].files); return list.find((v) => v.id === id) || list.at(-1); };
+
+  // Versions kept before this layout held whole files: convert them once.
+  const upgrade = (list) => list.map((v) => { if (v.id) return v; const man = manifest(v.files || {}); return { n: v.n, id: verId(man), parent: null, scope: v.scope, note: v.note, by: v.by, at: v.at, files: man }; });
+  const addVersion = (game, files, meta) => {
+    const list = ST.versions[game] || (ST.versions[game] = []);
+    const man = manifest(files), id = verId(man);
+    const v = { n: (list.at(-1)?.n || 0) + 1, id, parent: meta.parent || list.at(-1)?.id || null, scope: meta.scope, note: meta.note || '', by: meta.by || '', at: meta.at || Date.now(), files: man };
+    list.push(v); ls.set('st.v.' + game, list);
+    return v;
+  };
+
   // A fresh build carries the files from disk. Keep this browser's versions; add the disk files as a version if they're new.
   T.on('boot', () => {
     for (const g of Object.values(ST.games)) {
-      const list = ls.get('st.v.' + g.id, []);
-      if (!list.some((v) => key(v.files) === key(g.files))) list.push({ n: (list.at(-1)?.n || 0) + 1, scope: list.length ? 'files' : 'start', note: list.length ? 'New files from Claude Code' : 'From the files', by: 'files', at: Date.now(), files: g.files });
-      ST.versions[g.id] = list; ST.games[g.id] = { ...g, files: list.at(-1).files }; ls.set('st.v.' + g.id, list);
+      const list = ST.versions[g.id] = upgrade(ls.get('st.v.' + g.id, []));
+      const disk = idOf(g.files);
+      if (!list.some((v) => v.id === disk)) addVersion(g.id, g.files, { scope: list.length ? 'files' : 'start', note: list.length ? 'New files from Claude Code' : 'From the files', by: 'files' });
+      else ls.set('st.v.' + g.id, list);
+      const last = filesOf(ST.versions[g.id].at(-1));
+      if (last) ST.games[g.id] = { ...g, files: last };
     }
     // Resume the table after a reload: same game, same moment, same seats.
     const snap = ls.get('st.table', null);
-    if (snap && Date.now() - snap.at < 12 * 3600e3 && ST.games[snap.game] && snap.files?.['rules.js'] === ST.games[snap.game].files['rules.js'] && !/^#join-/.test(location.hash)) {
+    if (snap && Date.now() - snap.at < 12 * 3600e3 && ST.games[snap.game] && snap.rules === Core.fp(ST.games[snap.game].files['rules.js']) && !/^#join-/.test(location.hash)) {
       try { ST.play(snap.game); T.restore(snap); ST.resumed = snap; } catch (e) { console.warn('resume failed', e); }
     }
   });
   let saveT = 0;
   T.on('change', () => { if (ST.remote || saveT) return; saveT = setTimeout(() => { saveT = 0; if (T.game && !ST.remote) ls.set('st.table', { ...T.snapshot(), hosting: ST.hosting || null }); }, 800); });
-  T.on('version', (v) => {
-    const list = ST.versions[v.game.id] || (ST.versions[v.game.id] = []);
-    const ver = { n: (list.at(-1)?.n || 0) + 1, scope: v.scope, note: v.note || '', by: v.by || '', at: Date.now(), files: v.game.files };
-    list.push(ver); ls.set('st.v.' + v.game.id, list);
-    if (ST.cap.db) ST.cap.db.doc('versions/' + v.game.id + '-v' + ver.n + '-' + ver.at.toString(36)).set({ game: v.game.id, ...ver }).catch((e) => console.warn('db', e.code));
-  });
 
-  // Claude's store: share versions between devices, and take Claude Code's changes through the change port.
-  T.on('abilities', (a) => {
+  // Claude's store: blobs/<id> holds a file's text; versions/<game>-<id> a version; heads/<game> the version on the table now.
+  const sent = new Set();
+  const share = (game, v) => {
+    const db = ST.cap.db; if (!db || !v) return;
+    for (const b of Object.values(v.files)) if (!sent.has(b)) { sent.add(b); db.doc('blobs/' + b).set({ text: blob(b) }).catch((e) => { sent.delete(b); console.warn('db blob', e.code); }); }
+    db.doc('versions/' + game + '-' + v.id).set({ game, ...v }).catch((e) => console.warn('db', e.code));
+    db.doc('heads/' + game).set({ game, version: v.id, n: v.n, files: v.files, at: Date.now() }).catch(() => {});
+  };
+  T.on('version', (ev) => { const v = addVersion(ev.game.id, ev.game.files, { scope: ev.scope, note: ev.note, by: ev.by }); share(ev.game.id, v); });
+  const fetchBlobs = async (man) => { for (const b of Object.values(man)) if (blob(b) == null) { const d = await ST.cap.db.doc('blobs/' + b).get().catch(() => null); const t = d && d.data && d.data()?.text; if (t != null) put(t); } };
+
+  // A change from Claude Code: { status: 'new', game, scope, note, base?, files?: {path: text or null}, edits?: {path: [{old, new}]} }.
+  // base names the version it began from (heads/<game> says which is on the table). If the game moved on since, files
+  // nobody else touched still apply and edits still apply if their old text is there once; anything else goes back as a clash,
+  // for Claude Code to redo from the newer version. The player never sees a clash.
+  async function fromThread(d) {
+    const g = ST.games[d.game]; if (!g) return { status: 'failed', result: ['no game ' + d.game] };
+    const cur = g.files, files = { ...(d.files || {}) }, clash = [], head = idOf(cur);
+    if (d.base && d.base !== head) {
+      let base = (ST.versions[d.game] || []).find((v) => v.id === d.base);
+      if (!base && ST.cap.db) { const s = await ST.cap.db.doc('versions/' + d.game + '-' + d.base).get().catch(() => null); base = s && s.data && s.data(); }
+      if (!base) clash.push('base version ' + d.base + ' is unknown here');
+      else for (const f of Object.keys(files)) if ((cur[f] == null ? null : blobId(cur[f])) !== (base.files[f] || null)) clash.push(f + ' changed here since ' + d.base);
+    }
+    for (const [f, list] of Object.entries(d.edits || {})) {
+      let src = files[f] ?? cur[f]; if (src == null) { clash.push('no file ' + f); continue; }
+      for (const e of list) { const n = src.split(e.old).length - 1; if (n !== 1) { clash.push(f + ': "' + String(e.old).slice(0, 50) + '" appears ' + n + ' times now, not once'); break; } src = src.replace(e.old, () => e.new); }
+      files[f] = src;
+    }
+    if (clash.length) return { status: 'conflict', result: clash, head };
+    ST.say('Claude Code sent a change: ' + (d.note || 'no note') + '.'); ST.note?.('Claude Code', 'sent a change: ' + (d.note || ''));
+    const res = await ST.port({ game: d.game, scope: d.scope, files, note: d.note, by: 'Claude Code' });
+    ST.say(res.ok ? res.touched + '.' : 'It failed a check (' + (res.steps.find((s) => s.ok === false) || {}).note + '); nothing changed.');
+    return { status: res.ok ? 'live' : 'failed', result: res.steps.map((s) => (s.skipped ? '- ' : s.ok ? 'ok ' : 'FAIL ') + s.name + (s.note ? ': ' + s.note : '')), touched: res.touched || null, head: idOf(ST.games[d.game].files) };
+  }
+  ST.fromThread = fromThread;
+
+  T.on('abilities', () => {
     if (!ST.cap.db || ST.dbOn) return; ST.dbOn = true;
     const db = ST.cap.db;
-    db.collection('versions').get().then((snap) => {
+    for (const game of Object.keys(ST.versions)) share(game, ST.head(game));
+    db.collection('versions').get().then(async (snap) => {
       for (const d of snap.docs) {
         const v = d.data(); if (!v || !ST.games[v.game]) continue;
         const list = ST.versions[v.game];
-        if (list.some((x) => x.at === v.at || key(x.files) === key(v.files))) continue;
-        list.push({ ...v, n: (list.at(-1)?.n || 0) + 1, note: v.note + ' (from another device)' }); ls.set('st.v.' + v.game, list);
-        ST.games[v.game] = { ...ST.games[v.game], files: v.files };
-        if (v.game === T.game.id && !ST.remote) T.port({ scope: v.scope === 'looks' ? 'looks' : 'rules', files: v.files, note: v.note, by: 'another device' });
+        let files;
+        if (v.id) { if (list.some((x) => x.id === v.id)) continue; await fetchBlobs(v.files); files = filesOf(v); }
+        else { files = v.files; if (!files || list.some((x) => x.at === v.at || x.id === idOf(files))) continue; } // an older-layout version
+        if (!files) continue;
+        addVersion(v.game, files, { scope: v.scope, note: (v.note || '') + ' (from another device)', by: v.by, at: v.at });
+        ST.games[v.game] = { ...ST.games[v.game], files };
+        if (v.game === T.game.id && !ST.remote) T.port({ scope: v.scope === 'looks' ? 'looks' : 'rules', files, note: v.note, by: 'another device' });
       }
     }).catch(() => {});
     db.collection('port').onSnapshot(async (snap) => {
       for (const ch of snap.docChanges()) {
         const d = ch.doc.data(); if (ch.type === 'removed' || !d || d.status !== 'new') continue;
-        ST.say('Claude Code sent a change: ' + (d.note || 'no note') + '.'); ST.note?.('Claude Code', 'sent a change: ' + (d.note || ''));
-        const res = await ST.port({ game: d.game, scope: d.scope, files: d.files, note: d.note, by: 'Claude Code' });
-        ST.say(res.ok ? res.touched + '.' : 'It failed a check (' + (res.steps.find((s) => s.ok === false) || {}).note + '); nothing changed.');
-        db.doc('port/' + ch.doc.id).update({ status: res.ok ? 'live' : 'failed', result: res.steps.map((s) => (s.skipped ? '- ' : s.ok ? 'ok ' : 'FAIL ') + s.name + (s.note ? ': ' + s.note : '')), touched: res.touched || null, at: Date.now() }).catch(() => {});
+        const out = await fromThread(d);
+        if (ST.threadDone) ST.threadDone(d.game);
+        db.doc('port/' + ch.doc.id).update({ ...out, at: Date.now() }).catch(() => {});
       }
     }, () => {});
   });
 
   ST.menu.push({ label: 'Versions', sub: () => (ST.versions[T.game.id] || []).length + ' kept for ' + T.game.name, when: () => !ST.remote, run: () => {
-    const list = (ST.versions[T.game.id] || []).slice().reverse(), cur = key(T.game.files);
+    const list = (ST.versions[T.game.id] || []).slice().reverse(), cur = idOf(T.game.files);
     ST.sheet('Versions', '<p class="mute">Every change that passed the checks. ' + (ST.cap.db ? 'Claude can read these.' : 'Kept in this browser.') + '</p><ol reversed>' + list.map((v) =>
       '<li><b>' + ST.esc(v.note || 'Version ' + v.n) + '</b><br><span class="mute">' + ST.esc(v.scope) + (v.by ? ', by ' + ST.esc(v.by) : '') + '</span> ' +
-      (key(v.files) === cur ? '<span class="mute">· playing</span>' : '<button class="ghost" data-v="' + v.n + '">Play this</button>') + '</li>').join('') + '</ol>',
+      (v.id === cur ? '<span class="mute">· playing</span>' : '<button class="ghost" data-v="' + v.n + '">Play this</button>') + '</li>').join('') + '</ol>',
     (el) => el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-v]'); if (!b) return;
-      const v = ST.versions[T.game.id].find((x) => x.n === +b.dataset.v);
-      const res = await ST.port({ scope: v.files['rules.js'] === T.game.files['rules.js'] ? 'looks' : 'rules', files: v.files, note: 'Back to: ' + (v.note || 'version ' + v.n), by: 'versions' });
+      const v = ST.versions[T.game.id].find((x) => x.n === +b.dataset.v), files = filesOf(v);
+      if (!files) { ST.close(); ST.say("That version's files aren't in this browser any more."); return; }
+      for (const f of Object.keys(T.game.files)) if (!(f in files)) files[f] = null; // files that version didn't have
+      const looks = Object.keys(files).every((f) => Core.isLooks(f) || files[f] === T.game.files[f]);
+      const res = await ST.port({ scope: looks ? 'looks' : 'rules', files, note: 'Back to: ' + (v.note || 'version ' + v.n), by: 'versions' });
       ST.close(); ST.say(res.ok ? 'Back to "' + v.note + '". ' + res.touched + '.' : "That version doesn't fit the game in progress; start a new game first.");
     }));
   } });
 });
 
-// Module: the prompt line. Shown only where Claude can be asked from the page.
+// Module: the system's side of the agent-pause menu. The menu itself belongs to the game (its menu.js, see MENU-SPEC.md):
+// this module mounts it, hands it the api (pause and resume, the table's items, the chat), and keeps the chat's lines.
+// If a game's menu won't load, the canonical menu stands in, so the chat (and a way to fix it) is never lost.
+ST.add('menu-host', (ST) => {
+  if (ST.abilities.draw !== 'web') return;
+  const T = ST.table, layer = document.querySelector('#menu-layer');
+  const subs = { line: new Set(), update: new Set(), close: new Set() };
+  const emit = (ev, x) => { for (const f of [...subs[ev]]) try { f(x); } catch (e) { console.error('menu ' + ev, e); } };
+  ST.menuUpdate = () => emit('update');
+
+  // The chat's lines: { id, from: 'me' | 'claude' | 'table', text, options? }. Questions wait for an answer.
+  let lines = [], seq = 0;
+  const waiting = new Map();
+  try { lines = JSON.parse(localStorage.getItem('st.lines') || '[]').slice(-30); } catch (e) {}
+  const keep = () => { try { localStorage.setItem('st.lines', JSON.stringify(lines.filter((l) => !l.options && !l.work).slice(-30))); } catch (e) {} };
+  const push = (l) => { l.id = 'l' + Date.now().toString(36) + (seq++); lines.push(l); lines = lines.slice(-40); keep(); emit('line', l); return l; };
+  ST.say = (text, me, from) => push({ from: me ? 'me' : from || 'table', text: String(text) });
+  // Claude's one working line while it works ("Looking at the fish…"): updated in place, gone when the work is done.
+  ST.work = (text) => {
+    const i = lines.findIndex((l) => l.work);
+    if (!text) { if (i >= 0) { lines.splice(i, 1); emit('update'); } return; }
+    if (i >= 0) { lines[i].text = String(text); lines.push(lines.splice(i, 1)[0]); emit('update'); }
+    else { push({ from: 'table', text: String(text), work: true }); }
+  };
+  ST.ask = (question, options) => new Promise((resolve) => { const l = push({ from: 'claude', text: question, options }); waiting.set(l.id, resolve); });
+  const answer = (id, i) => {
+    const l = lines.find((x) => x.id === id), done = waiting.get(id); if (!l || !done) return;
+    waiting.delete(id); const pick = l.options[i]; delete l.options; l.text = l.text + ' → ' + pick; keep(); emit('update'); done(pick);
+  };
+
+  // Pausing: the menu pauses the table it opens over, and resumes only what it paused.
+  let pausedIt = false;
+  ST.menuOpen = false;
+  const api = {
+    pause() {
+      if (ST.menuOpen) return; ST.menuOpen = true;
+      if (!ST.remote && T.rules && T.rules.meta.clock === 'tick' && !T.paused) { pausedIt = true; T.pause(); }
+      ST.redraw();
+    },
+    resume() {
+      if (!ST.menuOpen) return; ST.menuOpen = false;
+      if (pausedIt) { pausedIt = false; if (!T.over() && !T.loading) T.resume(); }
+      ST.redraw();
+    },
+    game: () => (ST.remote && ST.remoteGame ? { id: ST.remoteGame.id, name: ST.remoteGame.name } : { id: T.game.id, name: T.game.name }),
+    status: () => { const s = ST.statusText ? ST.statusText() : ''; return /^(Playing|Paused)$/.test(s) ? '' : s; }, // whose turn, who won; nothing for a running clock
+    get guest() { return !!ST.remote; },
+    items: () => ST.menu.filter((m) => !m.when || m.when()).map((m) => ({ label: m.label, sub: m.sub ? m.sub() : '', run: m.run })),
+    chat: {
+      who: () => (ST.chatWho ? ST.chatWho() : null), // null: nobody can answer here, so the menu shows no chat
+      send: (text) => (ST.chatSend ? ST.chatSend(text) : null),
+      lines: () => lines.map((l) => ({ ...l })),
+      busy: () => (ST.chatBusy ? ST.chatBusy() : false), // can't take another ask right now
+      working: () => (ST.chatWorking ? ST.chatWorking() : false), // Claude is working on an ask; the player may resume meanwhile
+      answer,
+    },
+    on: (ev, fn) => { if (!subs[ev]) throw new Error('no menu event ' + ev); subs[ev].add(fn); return () => subs[ev].delete(fn); },
+  };
+  ST.menuApi = api;
+
+  let menu = null, menuSrc = null;
+  ST.mountMenu = (src) => {
+    if (menu && src === menuSrc) return;
+    if (menu && menu.unmount) try { menu.unmount(); } catch (e) { console.error('menu unmount', e); }
+    menu = null; layer.innerHTML = ''; for (const s of Object.values(subs)) s.clear();
+    menuSrc = src;
+    const canon = window.GAMES.canonMenu;
+    try { menu = Core.compileMenu(src || canon, T.pieces); menu.mount(layer, api); }
+    catch (e) {
+      console.error('menu', e);
+      layer.innerHTML = ''; for (const s of Object.values(subs)) s.clear();
+      menu = Core.compileMenu(canon, {}); menu.mount(layer, api);
+      if (src) ST.say("This game's pause menu didn't load (" + e.message + '), so the spare one is standing in. Ask Claude to fix it.');
+    }
+  };
+  ST.openMenu = () => menu && menu.open && menu.open();
+  T.on('game', (g) => ST.mountMenu(g.files['menu.js']));
+  T.on('version', (v) => { if (v.game.id === T.game.id && !ST.remote) ST.mountMenu(v.game.files['menu.js']); });
+  T.on('menu-close', () => emit('close'));
+  for (const ev of ['abilities', 'loading', 'paused', 'version', 'game']) T.on(ev, () => emit('update'));
+  setInterval(() => { if (ST.chatWorking) emit('update'); }, 30000);
+
+  // The gate's menu check, with the real page: mount the menu offscreen, press its buttons until one pauses,
+  // and when Claude can be asked, the open menu must have somewhere to type.
+  Gate.setMenuTry((src, pieces) => {
+    const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:-10000px;top:0;width:420px;height:600px';
+    document.body.append(box);
+    let paused = 0, m = null;
+    const stub = { pause: () => paused++, resume() {}, game: () => ({ id: T.game.id, name: T.game.name }), status: () => 'Your turn', guest: false,
+      items: () => [{ label: 'New game', sub: '', run() {} }], chat: { who: () => ({ name: 'Claude', line: '' }), send() {}, lines: () => [{ id: 'x', from: 'claude', text: 'Hello' }], busy: () => false, working: () => false, answer() {} },
+      on: () => () => {} };
+    try {
+      m = Core.compileMenu(src, pieces); m.mount(box, stub);
+      const buttons = [...box.querySelectorAll('button,[role=button]')];
+      if (!buttons.length) throw new Error('the menu shows no icon to open it');
+      for (const b of buttons.slice(0, 12)) { b.click(); if (paused) break; }
+      if (!paused) throw new Error('pressing its icon does not pause the game (call api.pause() when the menu opens)');
+      if (!box.querySelector('input,textarea,[contenteditable=true]')) throw new Error('the open menu has nowhere to talk to Claude');
+      return 'opens from its icon, pauses, and has the chat';
+    } finally { if (m && m.unmount) try { m.unmount(); } catch (e) {} box.remove(); }
+  });
+});
+
+// Module: agent chat. The talking half of each game's agent-pause menu: who can answer here, and where an ask goes.
+// The game's menu shows the chat only when ST.chatWho() names someone. Three ways someone can answer:
+//   an agent driving this page in a browser (it attaches through window.smallTable.agent),
+//   Claude Code (an artifact comment wakes the thread linked to this artifact), or Claude in this page.
+// Plain browser with no agent attached: nobody, so no chat.
 // It hands Claude the player's words, the context (this game's files, the shelf, the conversation so far)
 // and the levers, and gets out of the way. Claude looks, changes, asks and offers through the levers.
-ST.add('prompt-line', (ST) => {
-  const T = ST.table, $ = (s) => document.querySelector(s);
-  let busy = false;
-  T.on('abilities', (a) => $('#ask').classList.toggle('on', !!a.claude && !ST.remote));
-  $('#ask').addEventListener('submit', (e) => {
-    e.preventDefault(); const text = $('#ask-in').value.trim(); if (!text || busy) return;
-    $('#ask-in').value = ''; ST.say(text, true); ST.change(text);
+ST.add('agent-chat', (ST) => {
+  const T = ST.table;
+  let busy = false, pageWorking = false; const pending = {}; // pending[game] = when an ask went to Claude Code
+  const setBusy = (b) => { busy = b; ST.menuUpdate && ST.menuUpdate(); };
+  ST.chatBusy = () => busy;
+  // Claude is working on an ask: in this page, or in the Claude Code thread until its change arrives (or 20 minutes pass).
+  // The menu's icon shows it, and the player can resume and keep playing meanwhile.
+  ST.chatWorking = () => pageWorking || Object.values(pending).some((at) => Date.now() - at < 20 * 60e3);
+  ST.threadDone = (game) => { delete pending[game]; if (ST.work) ST.work(null); ST.menuUpdate && ST.menuUpdate(); };
+  // Where an ask goes. 'thread': posted as a comment to the Claude Code thread linked to this artifact, which keeps
+  // working if the page closes and sends the change back through the store's port (applied now, or next time the page opens).
+  // 'page': Claude in this page (fast, but closing the page stops it). The thread is the default when it can be reached.
+  let route = 'thread', comments = null, threadOk = false;
+  try { route = localStorage.getItem('st.route') || 'thread'; } catch (e) {}
+  const show = () => ST.menuUpdate && ST.menuUpdate();
+  const useThread = () => threadOk && (route === 'thread' || !ST.abilities.claude);
+
+  // An agent driving this page in a browser (Claude in Chrome, Claude's own browser) can attach and answer the chat.
+  // It reads asks with next() or asks(), answers with smallTable.say / ask_player, and changes the game with the levers.
+  let agent = null; const inbox = [], waiters = [];
+  const AGENT_IDLE = 15 * 60e3; // an agent that hasn't looked for asks in 15 minutes is treated as gone
+  const agentHere = () => agent && Date.now() - agent.seen < AGENT_IDLE;
+  const seen = () => { if (agent) agent.seen = Date.now(); };
+  ST.agentBridge = Object.freeze({
+    help: 'attach(name) makes the pause menu show a chat with you. next(ms) waits for the player\'s next ask (null on timeout); asks() takes any waiting. Answer with smallTable.say(...), smallTable.ask_player(...), change the game with smallTable.propose_change(...). detach() when done.',
+    attach: (name) => { agent = { name: String(name || 'Claude').slice(0, 40), seen: Date.now() }; show(); ST.say((agent.name) + ' is here, from your browser.', false, 'claude'); return 'attached: the pause menu now shows a chat with ' + agent.name; },
+    detach: () => { agent = null; show(); return 'detached'; },
+    asks: () => { seen(); return inbox.splice(0); },
+    next: (ms = 25000) => { seen(); if (inbox.length) return Promise.resolve(inbox.shift());
+      return new Promise((res) => { const w = { res }; waiters.push(w); setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); res(null); } }, Math.min(ms, 120000)); }); },
+    get attached() { return agentHere() ? agent.name : null; },
   });
+  const toAgent = (text) => {
+    const ask = { text, game: T.game.id, gameName: T.game.name, at: Date.now() };
+    const w = waiters.shift(); if (w) w.res(ask); else inbox.push(ask);
+    ST.note('Kyle', text); ST.say('Sent to ' + agent.name + '.', false, 'table');
+  };
+
+  // Who answers the chat here, for the game's menu. Guests don't change the host's game, so they get no chat.
+  ST.chatWho = () => {
+    if (ST.remote) return null;
+    if (agentHere()) return { name: agent.name, line: 'Driving this page from your browser.', placeholder: 'Ask ' + agent.name + ' for any change' };
+    if (useThread()) return { name: 'Claude Code', line: 'Keeps working if you close the page; the change lands here when it is ready.', placeholder: 'Ask Claude Code for any change' };
+    if (ST.abilities.claude) return { name: 'Claude', line: 'Claude in this page: quick, but stops if you close it.', placeholder: 'Ask Claude for any change' };
+    return null;
+  };
+  ST.chatSend = (text) => {
+    text = String(text || '').trim(); if (!text || busy || !ST.chatWho()) return;
+    ST.say(text, true);
+    if (agentHere()) return toAgent(text);
+    if (useThread()) return toThread(text);
+    return ST.change(text);
+  };
+  async function checkThread() {
+    let ok = false;
+    if (comments && comments.canSendToClaude) try { ok = (await comments.canSendToClaude()) === 'available'; } catch (e) {}
+    threadOk = ok; show(); return ok;
+  }
+  T.on('abilities', show);
+  T.on('boot', async () => {
+    if (!window.claude || !claude.use) return;
+    comments = await claude.use('comments').catch(() => null);
+    await checkThread(); setInterval(checkThread, 60000);
+  });
+  async function toThread(text) {
+    setBusy(true);
+    try {
+      // Called straight from the menu's Ask, so it counts as the player's own gesture.
+      const anchor = await comments.anchorFor(document.querySelector('#stage'));
+      const g = T.game;
+      const msg = document.title + ' ask, game "' + g.name + '" (id ' + g.id + '): ' + text +
+        '\n\n(Sent from the game\'s pause menu. Make the change in the game files, then write it to the page store\'s port collection so the table applies it, now or when it next opens.)';
+      await comments.sendToClaude({ anchor, text: msg.slice(0, 3900) });
+      ST.note('Kyle', text); ST.note('page', 'Sent to Claude Code'); pending[g.id] = Date.now();
+      ST.say('Sent to Claude Code. Keep playing, or close the page: the change lands here when it is ready, even if that is next time you open it.', false, 'table');
+    } catch (e) {
+      const c = e && e.code;
+      if (c === 'claude_unavailable' || c === 'unavailable' || c === 'not_granted' || c === 'forbidden') {
+        threadOk = false; show();
+        if (ST.abilities.claude) { ST.say("Claude Code can't be reached right now, so Claude in the page will take this one."); setBusy(false); return ST.change(text); }
+        ST.say("Claude Code can't be reached right now. Try again in a bit.");
+      } else if (c === 'consent_required') ST.say('Not sent: the page needs your OK to post a comment as you. Ask again and allow it.');
+      else if (c === 'rate_limited') ST.say('Too many asks just now. Try again in a minute.');
+      else ST.say('Could not send that to Claude Code: ' + ((e && e.message) || c || e) + '.');
+    }
+    setBusy(false);
+  }
+  ST.menu.push({ label: 'Asks go to', sub: () => (route === 'thread' ? 'Claude Code: keeps working if you close the page' : 'Claude in this page: faster, stops if you close it'),
+    when: () => !ST.remote && threadOk && !!ST.abilities.claude, run: () => {
+      route = route === 'thread' ? 'page' : 'thread'; try { localStorage.setItem('st.route', route); } catch (e) {}
+      show(); ST.say(route === 'thread' ? 'Asks now go to Claude Code.' : 'Asks now go to Claude in this page.');
+    } });
 
   ST.change = async (request) => {
     const sample = ST.cap.sample; if (!sample || busy) return;
-    busy = true; $('#ask-go').disabled = true;
+    setBusy(true); pageWorking = true; ST.menuUpdate && ST.menuUpdate();
     const ctx = prompt(request); ST.note('Kyle', request);
-    T.setLoading('Claude is on it…');
+    if (ST.work) ST.work('Claude is on it. You can resume and keep playing.');
     try {
-      const r = await sample(ctx, { modelTier: 'complex', cache: false, tools: ST.tools(),
-        onText: ({ text }) => { if (text && T.loading) $('#loading-sub').textContent = text.slice(-90); } });
+      const r = await sample(ctx, { modelTier: 'complex', cache: false, tools: ST.tools() });
       const line = (r.text || '').trim().split('\n').filter(Boolean).pop();
-      if (line) { ST.note('Claude', line); ST.say(line); }
+      if (line) { ST.note('Claude', line); ST.say(line, false, 'claude'); }
     } catch (e) { ST.say(e.code === 'rate_limited' ? 'Too many asks just now. Try again in a minute.' : "Claude couldn't be reached: " + (e.message || e.code)); }
-    T.setLoading(null);
-    busy = false; $('#ask-go').disabled = false;
+    pageWorking = false; if (ST.work) ST.work(null); if (T.loading) T.setLoading(null);
+    setBusy(false);
   };
 
+  const small = (g) => Object.values(g.files).reduce((n, s) => n + s.length, 0) < 16000; // whole files inline only for small games
   function prompt(request) {
     const g = T.game, others = Object.values(ST.games).filter((x) => x.id !== g.id);
     const chat = ST.chat().slice(-20).map((c) => c.who + ': ' + c.text).join('\n');
     return `You are Claude at a small games table in a web page. A player typed a request into the page while playing. Do what they asked, using your tools.
 
-HOW GAMES WORK. A game is a folder of files. Each .js file is the BODY of a function that receives \`pieces\` and returns an object.
+HOW GAMES WORK. A game is a folder of as many files as it needs. Each .js file is the BODY of a function that receives \`pieces\` and returns a value. rules.js, view.js and menu.js are the entry points; any other file reaches them as pieces['its/path'] (a .json file parsed, a .js file's returned value, other text as is). Looks files are view.js, menu.js and anything under looks/; rules.js never sees looks files. Most games are just these three files; when a file gets big, split out a content table (fish, lures, levels, tuning numbers) or a part of the view so this change and later ones stay small. Keep each file's first line a short comment saying what it holds, and data files one record per line: that is how anyone finds their way around the game.
 - rules.js returns {meta, setup(seed, seats), legal(state, seat), step(state, inputs, ctx), observe(state, seat), isOver(state), invariants(state), migrate?(oldState)}. State is plain JSON; step gets a copy and [{seat, input}]; randomness only from ctx.rng() or ctx.int(n). Never Math.random, Date, timers, network, window or document in rules. observe returns what one seat sees.
-- view.js returns {inputs, keys?, mount(el, api), render(obs, info), text?(obs)}. It draws observe() output and sends inputs with api.send(input). inputs lists every input its buttons, keys or gestures can send. keys maps a key name to [localSeatIndex, input]. info = {seat, canAct, isHost, over, names}. The view writes its own CSS into el. On phones, touch targets of 44px or more.
+- view.js returns {inputs, keys?, fill?, mount(el, api), render(obs, info), unmount?(), text?(obs)}. It draws observe() output and sends inputs with api.send(input). inputs lists every input its buttons, keys or gestures can send. keys maps a key name to [localSeatIndex, input]. info = {seat, canAct, isHost, over, names, status}; status is the table's line ("Red to play (you)", "Paused", who won) and the view shows it where it suits the game, because the page has no bar. The view writes its own CSS into el. On phones, touch targets of 44px or more.
+- menu.js is the game's own agent-pause menu: returns {mount(el, api), unmount?(), open?(), close?()}. It draws an always-visible icon (44px or more, placed where it gets in this game's way least) and, when pressed, a menu that calls api.pause() on open and api.resume() on close. Inside: a Resume button; the chat when api.chat.who() names someone (api.chat.lines(), api.chat.send(text), api.chat.answer(id, i) for a question's options, api.chat.busy()); the table's items (api.items(): {label, sub, run}). api.on('line' | 'update' | 'close', fn) returns an unsubscribe; open the menu when a line has options (a question waits on it). api.game(), api.status(), api.guest. Every game starts from a copy of the canonical menu and changes its LOOK (corner, colours, font) to fit the game. It is part of the looks. Keep it working: if it breaks, a spare menu stands in.
 - scenarios.json: a JSON array of {name, state?, steps: [[{seat, input}], ...], expect: {over: {winner} or null, state: {"path": value}}}. When the player makes a judgement call about the rules, pin it with a scenario.
 
 CHANGES go through propose_change, which runs the checks before anything goes live; a failure keeps the old version running and tells you what failed, so fix it and try again.
-- Scope looks: how it looks or is controlled. Change view.js; rules.js only to add read-only fields to observe(). Behaviour must stay identical or the check refuses it.
+- Scope looks: how it looks or is controlled. Change view.js or menu.js; rules.js only to add read-only fields to observe(). Behaviour must stay identical or the check refuses it.
 - Scope rules: how the game plays. Add migrate(oldState) so the game in progress carries on with everything where it is, and real invariants for the new rule.
 - Make the smallest change that fully does what they asked; when unsure, the smaller scope.
-- Use ask_player only for a judgement call that changes how the game plays, or for an offer. Before a long piece of work, you may set a loading message.
+- For a small change to a big file, send edits (exact old text and its replacement) instead of the whole file.
+- Use ask_player only for a judgement call that changes how the game plays, or for an offer; ask about the game, never about where something is in the code (look for it). While you work, status shows one short line in game words ("Looking at the fish…"). The player may resume and keep playing while you work, so the game's state can move on; your change goes live when it passes the checks.
 - Related games: if the same change would suit another game (same inputs, a shared piece, a fork), you may offer it once with ask_player. Do not offer a game you just changed back to the one it came from, and never offer what the conversation shows was already offered or declined. If they accept, read that game and propose the change there.
 - End with ONE short line in game words for the players, naming what you touched (for example "Looks only: added an arrow pad."). No code, no markdown.
 
-THE TABLE NOW: ${g.name} (id ${g.id}${g.parent ? ', house rules of ' + g.parent : ''}). Other games on the shelf: ${others.map((x) => x.name + ' (' + x.id + (x.parent ? ', forked from ' + x.parent : '') + ')').join(', ') || 'none'}. Use list_games and read_game for more.
-${Object.entries(g.files).filter(([n]) => n !== 'cartridge.json').map(([n, s]) => '\nCURRENT ' + n + ':\n' + s).join('\n')}
+THE TABLE NOW: ${g.name} (id ${g.id}${g.parent ? ', house rules of ' + g.parent : ''}). Other games on the shelf: ${others.map((x) => x.name + ' (' + x.id + (x.parent ? ', forked from ' + x.parent : '') + ')').join(', ') || 'none'}. Use list_games, list_files and read_file for more.
+${small(g) ? Object.entries(g.files).filter(([n]) => n !== 'cartridge.json').map(([n, s]) => '\nCURRENT ' + n + ':\n' + s).join('\n')
+  : '\nThis game is too big to show whole. Its files, each with an outline worked out from the file itself (line numbers first):\n' + Object.entries(g.files).map(([n, s]) => '\n' + n + ' (' + Math.round(s.length / 1024) + ' KB, ' + s.split('\n').length + ' lines)\n' + (ST.outline ? ST.outline(n, s, n.endsWith('.json') ? 20 : 60).map((l) => '  ' + l).join('\n') : '')).join('\n') + '\n\nRead only the parts you need with read_file (several ranges in one call) and search_files, then change it with propose_change edits.'}
 ${T.state ? '\nGAME IN PROGRESS (state): ' + JSON.stringify(T.state).slice(0, 2500) + '\n' : ''}
 CONVERSATION AT THIS TABLE SO FAR (oldest first):
 ${chat || '(nothing yet)'}
@@ -772,9 +1752,12 @@ ST.add('host', (ST) => {
     Object.assign(T.seats[k], { kind: 'remote', peer: id, nick: g.name, agent: !!g.agent });
     return k;
   }
+  // The game's other files the view may use (tables, looks parts), so a guest's screen draws like the host's. Never rules.js or scenarios.
+  const extra = () => Object.fromEntries(Object.entries(T.game.files).filter(([f]) => !Core.ENTRY.includes(f)));
+  const usePieces = (files) => { if (files) try { T.pieces = Core.ownPieces(files, 'all', T.shared); } catch (e) { console.warn('guest pieces', e); } };
   function welcome(id) {
     const k = T.seats.findIndex((s) => s.kind === 'remote' && s.peer === id);
-    send({ t: 'welcome', to: id, seat: k, game: { id: T.game.id, name: T.game.name, view: T.game.files['view.js'], clock: T.rules.meta.clock }, names: T.seats.map((s) => s.name) });
+    send({ t: 'welcome', to: id, seat: k, game: { id: T.game.id, name: T.game.name, view: T.game.files['view.js'], menu: T.game.files['menu.js'] || null, extra: extra(), clock: T.rules.meta.clock }, names: T.seats.map((s) => s.name) });
   }
   function hostHears(m) {
     if (m.t === 'hello') {
@@ -804,11 +1787,11 @@ ST.add('host', (ST) => {
   T.on('version', async (v) => {
     if (mode !== 'host' || v.game.id !== T.game.id) return;
     send({ t: 'update', scope: v.scope, note: v.note, touched: v.touched });
-    if (!v.files.includes('view.js')) return;
-    if (v.scope === 'rules') return send({ t: 'view', src: v.game.files['view.js'] });
+    if (!v.files.includes('view.js') && !v.files.includes('menu.js')) return;
+    if (v.scope === 'rules') return send({ t: 'view', src: v.game.files['view.js'], menu: v.game.files['menu.js'] || null, extra: extra() });
     // A host's look change stays on the host's screen unless they send it on.
     const a = await ST.ask('Your new look is on your screen only. Send it to the others?', ['Send to everyone', 'Keep it mine']);
-    if (a === 'Send to everyone') { send({ t: 'view', src: T.game.files['view.js'] }); ST.say('Sent the new look to everyone.'); }
+    if (a === 'Send to everyone') { send({ t: 'view', src: T.game.files['view.js'], menu: T.game.files['menu.js'] || null, extra: extra() }); ST.say('Sent the new look to everyone.'); }
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode === 'host') { for (const id of guests.keys()) welcome(id); sendObs(); } });
 
@@ -821,7 +1804,7 @@ ST.add('host', (ST) => {
     room.on('tbl', hear);
     ST.remote = { picture: () => ({ obs: last.obs, info: { seat, canAct: last.canAct, isHost: false, over: last.over, names }, status: Date.now() - heard > 7000 && heard ? 'Waiting for the host…' : last.status }),
       send: (input) => send({ t: 'in', id: me, seat, input }) };
-    $('#ask').classList.remove('on'); $('#stage').textContent = 'Joining table ' + c + '…';
+    ST.menuUpdate?.(); document.querySelector('#stage').textContent = 'Joining table ' + c + '…';
     const name = (() => { try { return localStorage.getItem('st.name') || 'Guest'; } catch (e) { return 'Guest'; } })();
     const hi = () => send({ t: 'hello', id: me, name });
     hi(); clearInterval(hello); hello = setInterval(() => { if (!heard || Date.now() - heard > 6000) hi(); ST.redraw(); }, 3000);
@@ -831,11 +1814,11 @@ ST.add('host', (ST) => {
     heard = Date.now();
     if (m.t === 'welcome' && m.to === me) {
       seat = m.seat; names = m.names;
-      $('#title').textContent = m.game.name; ST.mountView(m.game.view);
+      ST.remoteGame = { id: m.game.id, name: m.game.name }; usePieces(m.game.extra); ST.mountView(m.game.view); ST.mountMenu?.(m.game.menu);
       last.status = seat < 0 ? 'The table is full' : 'You are ' + names[seat];
     } else if (m.t === 'obs' && seat >= 0 && m.seats[seat]) {
       last = { obs: m.seats[seat], canAct: m.canAct[seat], status: m.turn === seat && !m.over ? 'Your turn (' + names[seat] + ')' : m.status, over: m.over }; ST.redraw();
-    } else if (m.t === 'view') { ST.mountView(m.src); ST.say('The host sent a new look.'); }
+    } else if (m.t === 'view') { usePieces(m.extra); ST.mountView(m.src); if (m.menu !== undefined) ST.mountMenu?.(m.menu); ST.say('The host sent a new look.'); }
     else if (m.t === 'update' && m.scope === 'rules') ST.say('The host changed the rules: ' + (m.note || m.touched) + '.');
     else if (m.t === 'loading') T.emit('loading', m.text);
   }
@@ -896,36 +1879,104 @@ ST.add('levers', (ST) => {
   ST.note = (who, text) => { chat.push({ who, text: String(text).slice(0, 300), at: Date.now() }); chat = chat.slice(-40); try { localStorage.setItem('st.chat', JSON.stringify(chat)); } catch (e) {} };
   ST.chat = () => chat.slice();
   const inputsOf = (g) => { try { return Core.compileView(g.files['view.js'], {}).inputs; } catch (e) { return []; } };
+  const gameOf = (id) => { const g = ST.games[id || T.game.id]; if (!g) throw new Error('no game ' + id); return g; };
+  // What a file holds, with line numbers, worked out from the file itself on every call (never stored, so never stale):
+  // its header comment, section markers, top-level and contract names, the designer's own comments; for JSON, one line per record.
+  const outline = (name, src, budget = 80) => {
+    const L = String(src).split('\n'), cut = (l) => l.trim().slice(0, 100);
+    if (name.endsWith('.json')) {
+      if (L.length < 3) return ['1: ' + cut(L[0]) + (L[0].length > 100 ? ' … (' + L[0].length + ' characters on one line)' : '')];
+      const out = [];
+      // One entry per record: each line that starts a top-level entry, labelled by its name, id or label when it has one.
+      L.forEach((l, i) => { if (i && i < L.length - 1 && /^ ?[^ \]\}]/.test(l)) {
+        const m = /"(name|id|label|title|key)"\s*:\s*"([^"]{1,70})"/.exec(L.slice(i, i + 4).join(' ')); out.push((i + 1) + ': ' + (m ? m[2] : cut(l))); } });
+      return out.length > budget ? out.filter((_, i) => i % Math.ceil(out.length / budget) === 0) : out;
+    }
+    if (!name.endsWith('.js')) return ['1: ' + cut(L[0])];
+    const NAMES = /^  (meta|setup|legal|step|observe|isOver|invariants|migrate|mount|render|text|unmount|inputs|keys|fill|open|close)\b/;
+    const pri = (l, i) => {
+      if (i < 3 && /^\s*\/\//.test(l)) return 0;                                      // the file's own header
+      if (/^\s*(\/\*\s*-{2,}|\/\/\s*(={2,}|-{2,}|#+ ))/.test(l)) return 1;           // section markers
+      if (NAMES.test(l) || /^(const|let|var|function|class|async function|return)\b/.test(l)) return 2; // top-level names, contract names
+      if (/^ {0,2}\/\/ ?\S/.test(l) || /^  [\w$]+\s*[:(]/.test(l)) return 3;          // the designer's own comments and labels
+      return -1;
+    };
+    const cand = L.map((l, i) => [i, pri(l, i)]).filter(([, p]) => p >= 0);
+    let keep = [];
+    for (let p = 0; p <= 3 && keep.length < budget; p++) {
+      const at = cand.filter(([, q]) => q === p), room = budget - keep.length;
+      keep = keep.concat(at.length <= room ? at : at.filter((_, k) => k % Math.ceil(at.length / room) === 0).slice(0, room));
+    }
+    return keep.sort((a, b) => a[0] - b[0]).map(([i]) => (i + 1) + ': ' + cut(L[i]));
+  };
+  ST.outline = outline;
+  // After a change: each changed file's changed lines, numbered, with two lines either side, so Claude can check its edit landed where it meant.
+  const changedParts = (before, files) => Object.entries(files).map(([f, now]) => {
+    if (now == null) return { file: f, removed: true };
+    const A = (before[f] || '').split('\n'), B = now.split('\n'); let a = 0; while (a < A.length && a < B.length && A[a] === B[a]) a++;
+    let ea = A.length - 1, eb = B.length - 1; while (ea >= a && eb >= a && A[ea] === B[eb]) { ea--; eb--; }
+    const from = Math.max(0, a - 2), to = Math.min(B.length - 1, eb + 2, from + 39);
+    return { file: f, lines: B.length, text: B.slice(from, to + 1).map((l, i) => (from + i + 1) + ': ' + l.slice(0, 300)).join('\n') + (eb + 2 > to ? '\n… (' + (eb + 2 - to) + ' more changed lines)' : '') };
+  });
   const failed = (r) => r.steps.filter((s) => s.ok === false).map((s) => s.name + ': ' + s.note);
   const levers = [
     { name: 'list_games', description: 'Every game on this shelf: id, name, parent (the game it was forked from), pieces it shares, the inputs its view sends, how many versions it has, and which one is on the table now.',
-      execute: () => Object.values(ST.games).map((g) => ({ id: g.id, name: g.name, parent: g.parent, pieces: Object.keys(g.pieces || {}), inputs: inputsOf(g), versions: (ST.versions?.[g.id] || []).length, onTable: g.id === T.game.id })) },
-    { name: 'read_game', description: "A game's files (rules.js, view.js, scenarios.json, cartridge.json) as they are now.",
-      inputSchema: { type: 'object', properties: { game: { type: 'string' } }, required: ['game'] },
-      execute: ({ game }) => { const g = ST.games[game]; if (!g) throw new Error('no game ' + game); return { ...g.files }; } },
+      execute: () => Object.values(ST.games).map((g) => ({ id: g.id, name: g.name, parent: g.parent, pieces: Object.keys(g.pieces || {}), files: Object.keys(g.files).length, kb: Math.round(Object.values(g.files).join('').length / 1024), inputs: inputsOf(g), versions: (ST.versions?.[g.id] || []).length, onTable: g.id === T.game.id })) },
+    // Exploring a game's files without reading them whole, so a big game fits in Claude's context.
+    { name: 'list_files', description: "Every file of a game, with its size, line count and an outline with line numbers: the file's own header comment, its section markers, top-level names and the designer's comments; for JSON, one line per record.",
+      inputSchema: { type: 'object', properties: { game: { type: 'string' } } },
+      execute: ({ game }) => { const g = gameOf(game); return Object.entries(g.files).map(([name, src]) => ({ name, bytes: src.length, lines: src.split('\n').length, outline: outline(name, src) })); } },
+    { name: 'read_file', description: 'Lines of one file, numbered. Give from and to (1-based, inclusive), or ranges: [[from, to], ...] to read several parts at once. At most 400 lines per call. Read the parts you need, not the whole file.',
+      inputSchema: { type: 'object', properties: { game: { type: 'string' }, file: { type: 'string' }, from: { type: 'number' }, to: { type: 'number' }, ranges: { type: 'array', items: { type: 'array', items: { type: 'number' } } } }, required: ['file'] },
+      execute: ({ game, file, from = 1, to, ranges }) => { const src = gameOf(game).files[file]; if (src == null) throw new Error('no file ' + file);
+        const L = src.split('\n'); let left = 400; const parts = [];
+        for (const [f, t] of (ranges && ranges.length ? ranges : [[from, to]])) {
+          const a = Math.max(1, f | 0), b = Math.min(L.length, (t | 0) || a + 199, a + left - 1); if (b < a) continue; left -= b - a + 1;
+          parts.push(L.slice(a - 1, b).map((l, i) => (a + i) + ': ' + (l.length > 2000 ? l.slice(0, 2000) + ' … (line continues)' : l)).join('\n'));
+          if (left <= 0) break;
+        }
+        return { file, lines: L.length, text: parts.join('\n…\n') }; } },
+    { name: 'search_files', description: "Find text in a game's files (or every game on the shelf with all: true). Returns file, line number and the line, at most 40 hits. query is plain text, case-insensitive.",
+      inputSchema: { type: 'object', properties: { query: { type: 'string' }, game: { type: 'string' }, all: { type: 'boolean' } }, required: ['query'] },
+      execute: ({ query, game, all }) => { const q = String(query).toLowerCase(), hits = [];
+        for (const g of all ? Object.values(ST.games) : [gameOf(game)]) for (const [name, src] of Object.entries(g.files)) src.split('\n').forEach((l, i) => {
+          if (hits.length < 40 && l.toLowerCase().includes(q)) hits.push({ game: g.id, file: name, line: i + 1, text: l.trim().slice(0, 200) }); });
+        return hits; } },
     { name: 'table_state', description: 'The game on the table now: its state, seats, whether it is over, paused, hosted, and recent versions.',
       execute: () => ({ game: T.game.id, state: T.state, seats: T.seats.map((s) => ({ name: s.name, kind: s.kind, nick: s.nick })), over: T.over(), paused: T.paused, hosting: ST.hosting || null,
         versions: (ST.versions?.[T.game.id] || []).slice(-5).map(({ n, scope, note, by }) => ({ n, scope, note, by })) }) },
-    { name: 'propose_change', description: "Hand a change to the change port. scope is 'looks' (view, or read-only fields added to observe) or 'rules'. files holds only the files you change, each complete. game defaults to the one on the table; another game is checked offline and saved. Returns ok, what it touched, and any failed checks: fix and propose again.",
-      inputSchema: { type: 'object', properties: { game: { type: 'string' }, scope: { type: 'string', enum: ['looks', 'rules'] }, files: { type: 'object', additionalProperties: { type: 'string' } }, note: { type: 'string' } }, required: ['scope', 'files', 'note'] },
-      execute: async ({ game, scope, files, note }, by) => {
+    { name: 'propose_change', description: "Hand a change to the change port. scope is 'looks' (view, or read-only fields added to observe) or 'rules'. Looks files are view.js, menu.js and anything under looks/. Give files (only the files you change, each complete; a new path adds a file, null removes one) or edits (per file, a list of {old, new} replacements; each old must appear exactly once). Prefer edits for a small change to a big file. A game may have as many files as it needs: split a big file (a content table, a part of the view) when that keeps this change and later ones small; other files reach rules.js and view.js as pieces['path'] (JSON parsed, .js run, other text as is). game defaults to the one on the table; another game is checked offline and saved. Returns ok, what it touched, the changed parts with line numbers so you can check them, and any failed checks: fix and propose again.",
+      inputSchema: { type: 'object', properties: { game: { type: 'string' }, scope: { type: 'string', enum: ['looks', 'rules'] }, files: { type: 'object', additionalProperties: { type: 'string' } },
+        edits: { type: 'object', additionalProperties: { type: 'array', items: { type: 'object', properties: { old: { type: 'string' }, new: { type: 'string' } }, required: ['old', 'new'] } } }, note: { type: 'string' } }, required: ['scope', 'note'] },
+      execute: async ({ game, scope, files, edits, note }, by) => {
+        files = { ...(files || {}) };
+        const g = ST.games[game || T.game.id]; if (!g) throw new Error('no game ' + game);
+        const before = { ...g.files };
+        for (const [f, list] of Object.entries(edits || {})) {
+          let src = files[f] ?? g.files[f]; if (src == null) throw new Error('no file ' + f);
+          for (const e of list) { const n = src.split(e.old).length - 1; if (n !== 1) throw new Error(f + ': "' + String(e.old).slice(0, 60) + '" appears ' + n + ' times, not once'); src = src.replace(e.old, () => e.new); }
+          files[f] = src;
+        }
         const r = await ST.port({ game, scope, files, note, by: by || 'Claude' });
         ST.note('page', (r.ok ? 'Went live: ' + r.touched : 'Failed checks: ' + failed(r).join('; ')) + ' (' + (ST.games[game || T.game.id]?.name || game) + ', "' + note + '")');
-        return { ok: r.ok, touched: r.touched, failed: failed(r) };
+        return { ok: r.ok, touched: r.touched, failed: failed(r), changed: r.ok ? changedParts(before, files) : undefined };
       } },
     { name: 'ask_player', description: 'Ask the player one question with 2 to 4 short options, shown on the table. Returns the option they pick. Use it for a judgement call, or for an offer.',
       inputSchema: { type: 'object', properties: { question: { type: 'string' }, options: { type: 'array', items: { type: 'string' } } }, required: ['question', 'options'] },
       execute: async ({ question, options }) => {
         const was = T.loading; if (was) T.setLoading(null);
         const a = ST.ask ? await ST.ask(question, options.slice(0, 4)) : options[0];
-        ST.note('Claude asked', question + ' -> ' + a); if (ST.say) ST.say(a, true);
+        ST.note('Claude asked', question + ' -> ' + a);
         if (was) T.setLoading(was);
         return a;
       } },
-    { name: 'say', description: 'Show one short line to the players, in game words.',
+    { name: 'say', description: "Show one short line to the players, in game words. It appears in the chat in the game's pause menu (the menu's icon shows a dot if it is closed).",
       inputSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] },
-      execute: ({ text }) => { ST.note('Claude', text); if (ST.say) ST.say(text); return 'shown'; } },
-    { name: 'loading', description: 'Show a loading message over the table while you work (the game pauses), or pass an empty text to clear it.',
+      execute: ({ text }) => { ST.note('Claude', text); if (ST.say) ST.say(text, false, 'claude'); return 'shown'; } },
+    { name: 'status', description: "Show one short line in game words about what you are doing (\"Looking at the fish…\"). It shows in the game's pause menu while you work, and the menu's icon shows you are busy; the player may resume and keep playing meanwhile. Empty text clears it.",
+      inputSchema: { type: 'object', properties: { text: { type: 'string' } } },
+      execute: ({ text }) => { if (ST.work) ST.work(text || null); return 'ok'; } },
+    { name: 'loading', description: 'Rarely needed: freeze the table behind a loading message (the game stops until you clear it with an empty text). Prefer status, which lets the player keep playing.',
       inputSchema: { type: 'object', properties: { text: { type: 'string' } } },
       execute: ({ text }) => { T.setLoading(text || null); return 'ok'; } },
     { name: 'switch_game', description: 'Put another game on the table.',
@@ -934,7 +1985,7 @@ ST.add('levers', (ST) => {
   ];
   ST.levers = levers;
   // For Claude in the page: the levers as sample() tools, each call counted so one ask can't run away.
-  ST.tools = (limits = { propose_change: 8, ask_player: 3, switch_game: 2 }) => {
+  ST.tools = (limits = { propose_change: 8, ask_player: 3, switch_game: 2, read_file: 30, search_files: 30, status: 20 }) => {
     const used = {};
     return levers.map((l) => ({ name: l.name, description: l.description, inputSchema: l.inputSchema || { type: 'object', properties: {} },
       execute: async (input) => {
@@ -945,11 +1996,14 @@ ST.add('levers', (ST) => {
       } }));
   };
   // For an agent driving the page in a browser: the same levers, plus a few reads.
-  const api = { help: 'smallTable.<lever>(input): ' + levers.map((l) => l.name).join(', ') + '. Also .chat(), .observe(seat), .legal(seat), .send(seat, input), .on(event, fn). propose_change returns the gate result.',
+  const api = { help: 'smallTable.<lever>(input): ' + levers.map((l) => l.name).join(', ') + '. Also .chat(), .observe(seat), .legal(seat), .send(seat, input), .on(event, fn), .openMenu(). propose_change returns the gate result. To answer the chat in the game\'s pause menu: smallTable.agent.attach("Claude"), then await smallTable.agent.next() for each ask.',
+    agent: ST.agentBridge, openMenu: () => (ST.openMenu ? (ST.openMenu(), 'open') : 'no menu'),
     chat: () => ST.chat(), state: () => Core.clone(T.state), game: () => ({ id: T.game.id, name: T.game.name, hosting: ST.hosting || null, guest: !!ST.remote }),
     seats: () => T.seats.map((s) => ({ name: s.name, kind: s.kind, nick: s.nick })), versions: (id) => (ST.versions?.[id || T.game.id] || []).map(({ n, scope, note, by }) => ({ n, scope, note, by })), observe: (seat = 0) => T.observe(seat), legal: (seat = 0) => T.legal(seat), send: (seat, input) => T.send(seat, input), on: (ev, fn) => T.on(ev, fn),
     get abilities() { return JSON.parse(JSON.stringify(ST.abilities, (k, v) => (typeof v === 'function' ? undefined : v))); } };
-  for (const l of levers) api[l.name] = (input) => l.execute(input || {}, 'agent in the page');
+  // A lever with one required text field also takes the bare text: smallTable.say('Hi').
+  const bare = (l) => { const r = l.inputSchema?.required || []; return r.length === 1 && l.inputSchema.properties[r[0]].type === 'string' ? r[0] : null; };
+  for (const l of levers) api[l.name] = (input) => l.execute(typeof input === 'string' && bare(l) ? { [bare(l)]: input } : input || {}, 'agent in the page');
   window.smallTable = Object.freeze(api);
 });
 
