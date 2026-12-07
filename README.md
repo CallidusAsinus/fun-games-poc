@@ -16,3 +16,4 @@ Each game made with the system, as a page anyone can open in a browser. Each pag
 - Light Cycles: https://callidusasinus.github.io/fun-games-poc/games/light-cycles/
 - Skyfish: https://callidusasinus.github.io/fun-games-poc/games/skyfish/
 - Indy's Mud Day: https://callidusasinus.github.io/fun-games-poc/games/indy/
+- Dream Pong 95 (two players, each on their own phone or computer): https://callidusasinus.github.io/fun-games-poc/games/dream-pong/
