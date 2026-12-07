@@ -17,3 +17,4 @@ Each game made with the system, as a page anyone can open in a browser. Each pag
 - Skyfish: https://callidusasinus.github.io/fun-games-poc/games/skyfish/
 - Indy's Mud Day: https://callidusasinus.github.io/fun-games-poc/games/indy/
 - Dream Pong 95 (two players, each on their own phone or computer): https://callidusasinus.github.io/fun-games-poc/games/dream-pong/
+- Mallow Tide (one player; hold left or right side of the screen to run, flick to jump; arrow keys on a computer): https://callidusasinus.github.io/fun-games-poc/games/mallow-tide/
