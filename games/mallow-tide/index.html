@@ -9,9 +9,9 @@ Small Table is a small system for making browser games with Claude. The page pla
 What it is, in its own words: Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide. One or two players, together. A second marshmallow drops in when its seat first sends anything. When one goes down while the other is still up, it comes back at a safe spot once the other has survived a while (longer after every death). Both down ends the round. Pure game logic, no drawing. World units, y points UP: the floor is y = 0, a thing at (x, y) has its bottom-left corner there. The view sends {m, j, tx} whenever it changes: m = -1, 0 or 1 (run left, stand, run right), j = 1 to jump (a press),
 How it looks and plays: Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water. White stays the background (e-ink and phones); the color is in the textures and the water. Keyboard: Left / Right run, Up jumps, Down drops off a wall or crouches (A, D, W, S and Space too). Touch: hold the left half of the screen to run left, the right half to run right (slide across to turn), stopping when you let go; flick the finger to jump, and the jump flies at the flick's angle (straight up, or slanted left or right); running picks up again when you land. A second finger's tap jumps too.
 
-Files of Mallow Tide (4, 69 KB in all), each written out in full further down this page:
-- rules.js (28 KB, 403 lines): Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide.
-- view.js (32 KB, 383 lines): Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water.
+Files of Mallow Tide (4, 74 KB in all), each written out in full further down this page:
+- rules.js (29 KB, 410 lines): Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide.
+- view.js (36 KB, 425 lines): Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water.
 - menu.js (10 KB, 95 lines): Mallow Tide's agent-pause menu, forked from canon/menu.js. Every game keeps its own copy as menu.js and makes it its own:
 - cartridge.json (23 bytes, 2 lines)
 
@@ -20,7 +20,7 @@ To go further:
 - Fork: copy a game's files into a folder of your own. rules.js (the game: meta, setup, legal, step, observe, isOver), view.js (how it looks: mount, render, inputs) and menu.js (its own pause menu) are the entry points; every other file reaches them as pieces['its/path']. Each .js file is the body of a function that receives pieces and returns a value.
 - Play it or change it live: open this page in a browser and read window.smallTable.help. An agent there can list_files, read_file, search_files and propose_change; every change passes the game's checks first.
 
-Built 2026-12-07.
+Built 2026-12-08.
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mallow Tide</title>
@@ -85,9 +85,9 @@ Small Table is a small system for making browser games with Claude. The page pla
 What it is, in its own words: Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide. One or two players, together. A second marshmallow drops in when its seat first sends anything. When one goes down while the other is still up, it comes back at a safe spot once the other has survived a while (longer after every death). Both down ends the round. Pure game logic, no drawing. World units, y points UP: the floor is y = 0, a thing at (x, y) has its bottom-left corner there. The view sends {m, j, tx} whenever it changes: m = -1, 0 or 1 (run left, stand, run right), j = 1 to jump (a press),
 How it looks and plays: Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water. White stays the background (e-ink and phones); the color is in the textures and the water. Keyboard: Left / Right run, Up jumps, Down drops off a wall or crouches (A, D, W, S and Space too). Touch: hold the left half of the screen to run left, the right half to run right (slide across to turn), stopping when you let go; flick the finger to jump, and the jump flies at the flick's angle (straight up, or slanted left or right); running picks up again when you land. A second finger's tap jumps too.
 
-Files of Mallow Tide (4, 69 KB in all), each written out in full further down this page:
-- rules.js (28 KB, 403 lines): Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide.
-- view.js (32 KB, 383 lines): Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water.
+Files of Mallow Tide (4, 74 KB in all), each written out in full further down this page:
+- rules.js (29 KB, 410 lines): Mallow Tide: a springy marshmallow dodges falling blocks, climbs the pile they make, and stays above the rising tide.
+- view.js (36 KB, 425 lines): Mallow Tide view: a wrap-around world on paper white, crisp dark outlines, blocks with colored texture lines, deep blue hungry water.
 - menu.js (10 KB, 95 lines): Mallow Tide's agent-pause menu, forked from canon/menu.js. Every game keeps its own copy as menu.js and makes it its own:
 - cartridge.json (23 bytes, 2 lines)
 
@@ -96,7 +96,7 @@ To go further:
 - Fork: copy a game's files into a folder of your own. rules.js (the game: meta, setup, legal, step, observe, isOver), view.js (how it looks: mount, render, inputs) and menu.js (its own pause menu) are the entry points; every other file reaches them as pieces['its/path']. Each .js file is the body of a function that receives pieces and returns a value.
 - Play it or change it live: open this page in a browser and read window.smallTable.help. An agent there can list_files, read_file, search_files and propose_change; every change passes the game's checks first.
 
-Built 2026-12-07.</pre></article>
+Built 2026-12-08.</pre></article>
 <main id="table">
   <div id="stage"></div>
   <button id="start" hidden>Tap to start</button>
@@ -115,6 +115,7 @@ Built 2026-12-07.</pre></article>
 // tx = a spot to run to and stop at (world x of the marshmallow's middle; a finger), or null to steer with m.
 // d = 1 holds down: drop off a wall at full speed, crouch on the ground.
 // jx (with a jump press, optional) = which way the jump flies: -1 hard left, 0 straight up, 1 hard right (a flick's angle).
+// g = 1 (with m:0, from a finger) glides: letting go in the air keeps the drift. Without it (keys, or anyone else) a let-go brakes the drift.
 // {sky: N} on its own says how far up that player's screen shows (so blocks start above it); it leaves what is held alone.
 const HZ = 30;
 const U = 20;                         // one block unit
@@ -123,8 +124,9 @@ const W = 24 * U;                     // the world seen on screen is 24 units wi
 const PLAT = { id: 0, x: 0, y: -24, w: W, h: 24, look: 1 };
 const P = { w: 18, h: 24, run: 6.2, accGround: 2.2, accAir: 2.2, grav: 0.55, jump: 10.6, fallMax: 9, coyote: 7, buffer: 8 };
 const SQUISH = { min: 12, rate: 3, grow: 1.5 }; // squish down to half height (px a tick going in) to fit a tight spot; spring back up when there's room
-// Walls: touch one in the air and you stick, sliding down slowly; jump to spring off it, or push away for a moment to let go.
-const WALL = { slide: 0.9, reach: 3, letGo: 8, kick: 6.2, lock: 2, grace: 5 }; // lock: ticks before your steering takes over again
+// Walls: touch one in the air and you stick, sliding down slowly; jump to spring off it, or push (even tap) away to let go.
+const WALL = { slide: 0.9, reach: 3, letGo: 1, kick: 6.2, lock: 2, grace: 5 }; // lock: ticks before your steering takes over again
+const AIR_BRAKE = 0.4;                // let go of the keys in the air: the drift slows by this much a tick (full run speed stops in half a second)
 const WALL_EASE = 0.86; // grab a wall falling fast and the extra speed fades by this much each tick (rising keeps going, gravity slows it)
 const ON_FALLING = 2 / 3; // on a falling block's side: carried down with it, and slide along it at 2/3 of the usual slide
 const BLOCK = { sizes: [[2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [2, 2], [3, 2], [4, 2], [2, 3], [3, 3], [1, 3], [1, 4], [2, 4], [4, 3]], looks: 6 };
@@ -152,7 +154,9 @@ const overlapXW = (a, b) =&gt; [0, -W, W].some((sh) =&gt; overlapX({ x: a.x + sh
 const secs = (n) =&gt; n / HZ;
 const alive = (p) =&gt; !!p.on &amp;&amp; !p.dead;
 const lastDeath = (s) =&gt; Math.max(0, ...s.ps.filter((p) =&gt; p.on &amp;&amp; p.dead).map((p) =&gt; p.deadAt));
-const ended = (s) =&gt; !s.ps.some(alive) &amp;&amp; s.n - lastDeath(s) &gt;= DEATH_TICKS; // everyone is down and the last squish or splash has played
+const SUFFOCATE_TICKS = 60;            // running out of air plays a 2-second ending (nothing to press) before the round ends
+const deathTicks = (p) =&gt; (p.dead === 'suffocated' ? SUFFOCATE_TICKS : DEATH_TICKS);
+const ended = (s) =&gt; !s.ps.some(alive) &amp;&amp; s.ps.every((p) =&gt; !p.on || !p.dead || s.n - p.deadAt &gt;= deathTicks(p)); // everyone is down and the last ending has played
 // What a seat's screen follows: its own marshmallow, or the other one while it waits to come back.
 const followY = (s, p) =&gt; { if (alive(p)) return p.y; const q = s.ps.find(alive); return q ? q.y : p.y; };
 const seenLine = (s) =&gt; Math.max(...s.ps.filter((p) =&gt; p.on).map((p) =&gt; followY(s, p) + (p.sky || SKY))); // the top of the tallest screen
@@ -327,7 +331,8 @@ function movePlayer(s, p) {
   const want = Math.abs(target) &gt; 0.3 ? Math.sign(target) : 0;
   const steering = typeof inp.tx === 'number' || !!inp.m;
   if (p.lock &gt; 0) p.lock--;
-  else if (!p.ground &amp;&amp; !steering) p.vx *= 0.995; // let go in the air: keep the run (or the flick's arc) going
+  else if (!p.ground &amp;&amp; !steering &amp;&amp; inp.g) p.vx *= 0.995; // a finger let go in the air: keep the run (or the flick's arc) going
+  else if (!p.ground &amp;&amp; !steering) p.vx = Math.sign(p.vx) * Math.max(0, Math.abs(p.vx) - AIR_BRAKE); // keys let go in the air: a firm, gentle brake
   else {
     const acc = p.ground ? P.accGround : P.accAir;
     if (Math.abs(target) &lt; Math.abs(p.vx) &amp;&amp; Math.sign(target) !== -Math.sign(p.vx)) p.vx = target; // ease off at once: precise stops
@@ -336,11 +341,12 @@ function movePlayer(s, p) {
   if (want) p.face = want;
   // Down on a wall: let go and drop at full speed (no grabbing while it's held).
   if (inp.d &amp;&amp; !p.ground) { if (p.wall) { p.wall = 0; p.away = 0; p.glue = null; p.wallGrace = 0; } p.noGrab = Math.max(p.noGrab, 3); }
-  // Stuck to a wall: hold on unless pushed away for a moment.
+  // Stuck to a wall: hold on unless pushed away (a tap will do: it is noted when the move arrives). A jump right after still springs off it.
   if (p.wall &amp;&amp; !p.lock) {
-    if (want === -p.wall) { if (++p.away &gt;= WALL.letGo) { p.wall = 0; p.away = 0; p.noGrab = 6; } else p.vx = 0; }
+    if (want === -p.wall || p.tapAway === -p.wall) { if (++p.away &gt;= WALL.letGo || p.tapAway) { p.wallSide = p.wall; p.wallGrace = WALL.grace; p.wall = 0; p.away = 0; p.noGrab = 6; p.glue = null; if (!want) p.vx = p.tapAway * 1.5; } else p.vx = 0; }
     else { p.away = 0; p.vx = 0; }
   }
+  p.tapAway = 0;
   // Jump: one press (remembered a few ticks), from the ground, just after a ledge, or off a wall. Always the same height.
   // (The press is noted when the move arrives, so a quick tap whose press and release land in the same tick still jumps.)
   if (p.press) { p.buf = P.buffer; p.bufJx = typeof p.pressJx === 'number' ? Math.max(-1, Math.min(1, p.pressJx)) : null; p.press = 0; } else if (p.buf &gt; 0) p.buf--;
@@ -411,7 +417,7 @@ const MOVES = (() =&gt; {
   for (const j of [0, 1]) for (const m of [-1, 0, 1]) out.push({ m, j });
   for (const j of [0, 1]) for (const m of [-1, 0, 1]) out.push({ m, j, d: 1 });                  // down: drop off a wall, crouch on the ground
   for (let jx = -1; jx &lt;= 1; jx += 0.25) out.push({ m: 0, j: 1, jx });                            // a jump at a flick's angle
-  for (const j of [0, 1]) for (const tx of [9, 120, 240, 360, 471]) out.push({ m: 0, j, tx });    // run to a spot
+  for (const j of [0, 1]) out.push({ m: 0, j, g: 1 });                                            // a finger let go: glide on
   for (let sky = SKY_MIN; sky &lt;= SKY_MAX; sky += SKY_STEP) out.push({ sky });                     // how far up this screen shows
   return out;
 })();
@@ -436,8 +442,9 @@ return {
       if (typeof input.sky === 'number') p.sky = Math.max(SKY_MIN, Math.min(SKY_MAX, input.sky)); // how far up this player's screen shows
       if (input.m !== undefined || input.j !== undefined || input.tx !== undefined || input.d !== undefined) {
         const was = p.in.j;
-        p.in = { m: Math.sign(input.m || 0), j: input.j ? 1 : 0, tx: typeof input.tx === 'number' ? wrap(input.tx) : null, jx: typeof input.jx === 'number' ? input.jx : null, d: input.d ? 1 : 0 };
+        p.in = { m: Math.sign(input.m || 0), j: input.j ? 1 : 0, tx: typeof input.tx === 'number' ? wrap(input.tx) : null, jx: typeof input.jx === 'number' ? input.jx : null, d: input.d ? 1 : 0, g: input.g || typeof input.jx === 'number' ? 1 : 0 };
         if (p.in.j &amp;&amp; !was) { p.press = 1; p.pressJx = p.in.jx; } // a fresh jump press
+        if (p.wall &amp;&amp; p.in.m === -p.wall) p.tapAway = p.in.m; // pushed away from the wall it clings to (kept even if let go within the tick)
       }
       if (!p.on) p.want = 1; // a seat that speaks up joins
     }
@@ -553,6 +560,7 @@ let cam = null, lastT = 0, lastFrame = 0, best = 0, zoom = 1, followKey = '', gl
 let squashBy = {}, landsBy = {}; // each marshmallow's landing squash
 const held = new Set();
 const NEUTRAL = '{"m":0,"j":0}';
+let byTouch = false; // the last thing pressed was a finger (letting go in the air glides on) or a key (it brakes)
 let finger = null, others = new Map(), touchM = 0, touchJ = 0, touchJx = null, flickAir = 0, touchD = 0, sentKey = [null, NEUTRAL];
 let resteer = () =&gt; {};
 const flickAt = () =&gt; flickAir;
@@ -568,7 +576,7 @@ function want(idx) {
   for (const c of held) { if ((two() &amp;&amp; SECOND[c] ? 1 : 0) !== idx) continue; const k = KEYS[c]; if (k === 'L') m -= 1; if (k === 'R') m += 1; if (k === 'J') j = 1; if (k === 'D') d = 1; }
   if (idx === 0) { if (touchJ) j = 1; m = m || touchM; if (touchD) d = 1; }
   if (idx === 0 &amp;&amp; touchJ &amp;&amp; touchJx != null) return { m: 0, j: 1, jx: Math.round(Math.max(-1, Math.min(1, touchJx)) * 4) / 4 + 0 };
-  return d ? { m: Math.sign(m), j, d: 1 } : { m: Math.sign(m), j };
+  return d ? { m: Math.sign(m), j, d: 1 } : !m &amp;&amp; idx === 0 &amp;&amp; byTouch ? { m: 0, j, g: 1 } : { m: Math.sign(m), j };
 }
 // Send what changed. The second player on a shared screen says nothing until a key of theirs is pressed (that is how they drop in).
 function push() { for (let idx = 0; idx &lt; (two() ? 2 : 1); idx++) { const w = want(idx), k = JSON.stringify(w); if (k !== sentKey[idx]) { sentKey[idx] = k; api.send(w, idx); } } }
@@ -617,20 +625,38 @@ function block(g, b, px, falling) {
     g.stroke();
   }
 }
+// Where a falling block will come to rest: the top of the landed pile under it (or the platform). Blocks never cross the seam.
+function landY(o, b) {
+  let y = o.plat.y + o.plat.h;
+  for (const q of o.blocks) if (q.x &lt; b.x + b.w - 0.5 &amp;&amp; b.x + 0.5 &lt; q.x + q.w &amp;&amp; q.y + q.h &lt;= b.y + 0.5) y = Math.max(y, q.y + q.h);
+  return y;
+}
+// A quiet hint of where it will land: two small corner marks on the pile, darker as it gets close.
+function landMark(g, o, b, px) {
+  const y = landY(o, b), gap = b.y - y; if (gap &lt; 2) return;
+  g.save(); g.globalAlpha = Math.max(0.28, Math.min(0.6, 0.6 - gap / 900)); g.strokeStyle = LOOK.ink; g.lineWidth = 1.6 * px; g.lineCap = 'round';
+  const k = Math.min(6, b.w / 4), x0 = b.x + 2, x1 = b.x + b.w - 2, yy = y + 2;
+  g.beginPath(); g.moveTo(x0, yy + k); g.lineTo(x0, yy); g.lineTo(x0 + k, yy); g.moveTo(x1, yy + k); g.lineTo(x1, yy); g.lineTo(x1 - k, yy); g.stroke();
+  g.restore();
+}
 // Two colors mixed: a at 0 is the first, at 1 the second.
 function mix(c1, c2, a) { const n = (c) =&gt; [1, 3, 5].map((i) =&gt; parseInt(c.slice(i, i + 2), 16)); const x = n(c1), y = n(c2); return 'rgb(' + x.map((v, i) =&gt; Math.round(v + (y[i] - v) * a)).join(',') + ')'; }
 function mallow(g, o, p, px) {
   const w = o.pw, h = p.h || o.ph, low = 1 - h / o.ph, squash = squashBy[p.seat] || 0, toasted = p.seat % 2 === 1; // low: how squished down it is, to fit a tight spot
   const t = now() / 1000, gasp = p.dead === 'suffocated' ? 1 : p.dead ? 0 : p.air || 0; // shut in: how far out of air
   let sx = 1 + low * 0.24, sy = 1;
+  // Out of air: a 2-second ending. A last puffed-up gasp (half a second), then it sags, and its little ghost drifts up.
+  const dd = p.dead === 'suffocated' ? (p.deadFor || 0) : -1, last = dd &gt;= 0 &amp;&amp; dd &lt; 15;
   if (p.dead === 'squished') { sx = 1.75; sy = 0.28; }
+  else if (last) { sx = 1.13 + 0.05 * Math.sin(t * 20); sy = 0.97; }
+  else if (dd &gt;= 0) { const e = Math.min(1, (dd - 15) / 12); sx = 1.13 - 0.05 * e; sy = 0.97 - 0.15 * e * (2 - e); }
   else if (squash &gt; 0) { sx = 1 + 0.28 * squash; sy = 1 - 0.28 * squash; }
   else if (p.vy &gt; 3) { sx = 0.86; sy = 1.14; }
   else if (p.wall) { sx = 0.8; sy = 1.1; }
   else if (p.vy &lt; -6) { sx = 0.92; sy = 1.08; }
   if (gasp &amp;&amp; !p.dead) { sx *= 1 + 0.1 * gasp + 0.035 * Math.sin(t * 7); sy *= 1 - 0.04 * gasp; } // holding its breath: puffed up, cheeks bulging
   const cw = w * sx, ch = h * (low &gt; 0.02 ? Math.min(1, sy) : sy), y = p.y; // squished: never stretch taller than the gap
-  const x = (p.wall &lt; 0 ? p.x : p.wall &gt; 0 ? p.x + w - cw : p.x + w / 2 - cw / 2) + (gasp &amp;&amp; !p.dead ? Math.sin(t * 47) * 0.6 * gasp : 0); // pressed flat against a wall it clings to; a little shiver when short of air
+  const x = (p.wall &lt; 0 ? p.x : p.wall &gt; 0 ? p.x + w - cw : p.x + w / 2 - cw / 2) + (gasp &amp;&amp; !p.dead ? Math.sin(t * 47) * 0.6 * gasp : last ? Math.sin(t * 47) * 1.3 : 0); // pressed flat against a wall it clings to; a little shiver when short of air
   rr(g, x, y, cw, ch, Math.min(7, ch / 2.2));
   const skin = toasted ? LOOK.toast[0] : LOOK.paper;
   g.fillStyle = gasp ? mix(skin, LOOK.breathless, Math.min(1, gasp * 1.1)) : skin; g.fill();
@@ -641,7 +667,14 @@ function mallow(g, o, p, px) {
   if (ch &gt; 17 &amp;&amp; !toasted) { g.lineWidth = 1.2 * px; g.beginPath(); g.moveTo(x + 4, y + ch - 5); g.quadraticCurveTo(x + cw / 2, y + ch - 7.5, x + cw - 4, y + ch - 5); g.strokeStyle = LOOK.faint; g.stroke(); }
   const fx = x + cw / 2 + (p.wall ? -p.wall : p.face) * 2.2, ey = y + ch * 0.62;
   g.fillStyle = LOOK.ink; g.strokeStyle = LOOK.ink;
-  if (p.dead) {
+  if (last) {
+    // the last gasp: cheeks as big as they go, eyes squeezed shut, lips pressed tight
+    const puff = 1 + dd / 15;
+    g.fillStyle = LOOK.blush; g.beginPath(); g.ellipse(fx - 6.5, ey - 3.5, 2.4 + 1.4 * puff, 1.9 + puff, 0, 0, 6.3); g.ellipse(fx + 6.5, ey - 3.5, 2.4 + 1.4 * puff, 1.9 + puff, 0, 0, 6.3); g.fill();
+    g.fillStyle = LOOK.ink; g.strokeStyle = LOOK.ink; g.lineWidth = 1.4 * px; g.beginPath();
+    g.moveTo(fx - 6, ey + 1.6); g.lineTo(fx - 3, ey); g.lineTo(fx - 6, ey - 1.6); g.moveTo(fx + 6, ey + 1.6); g.lineTo(fx + 3, ey); g.lineTo(fx + 6, ey - 1.6);
+    g.moveTo(fx - 1.8, ey - 4.6); g.quadraticCurveTo(fx, ey - 3.6, fx + 1.8, ey - 4.6); g.stroke();
+  } else if (p.dead) {
     g.lineWidth = 1.6 * px; g.beginPath();
     for (const ex of [fx - 4, fx + 4]) { g.moveTo(ex - 2, ey - 2); g.lineTo(ex + 2, ey + 2); g.moveTo(ex + 2, ey - 2); g.lineTo(ex - 2, ey + 2); }
     g.stroke();
@@ -649,8 +682,13 @@ function mallow(g, o, p, px) {
       // a little tongue out, and its tiny ghost floating up and away
       g.fillStyle = LOOK.blush; g.beginPath(); g.ellipse(fx + 1, ey - 6, 1.8, 2.2, 0, Math.PI, 0); g.fill();
       g.strokeStyle = LOOK.ink; g.lineWidth = 1.2 * px; g.beginPath(); g.moveTo(fx - 2.5, ey - 5.5); g.lineTo(fx + 4.5, ey - 5.5); g.stroke();
-      const k = Math.min(1, (p.deadFor || 0) / 40), gx = x + cw / 2 + Math.sin(k * 9) * 3, gy = y + ch + 4 + k * 34;
-      g.save(); g.globalAlpha = 0.75 * (1 - k);
+      if (dd &lt; 25) { // the breath going out of it: a few little puff lines off the top
+        const e = (dd - 15) / 10; g.save(); g.globalAlpha = 1 - e; g.lineWidth = 1.3 * px; g.beginPath();
+        for (const a of [-0.6, 0, 0.6]) { const r0 = 4 + e * 6, cx0 = x + cw / 2, cy0 = y + ch; g.moveTo(cx0 + Math.sin(a) * r0, cy0 + Math.cos(a) * r0); g.lineTo(cx0 + Math.sin(a) * (r0 + 4), cy0 + Math.cos(a) * (r0 + 4)); }
+        g.stroke(); g.restore();
+      }
+      const k = Math.max(0, Math.min(1, (dd - 20) / 40)), gx = x + cw / 2 + Math.sin(k * 9) * 3, gy = y + ch + 4 + k * 40;
+      g.save(); g.globalAlpha = dd &lt; 20 ? 0 : 0.8 * (1 - k * k);
       rr(g, gx - 5.5, gy, 11, 12, 4.5); g.fillStyle = LOOK.paper; g.fill(); g.lineWidth = 1.5 * px; g.stroke();
       g.beginPath(); g.moveTo(gx - 5.5, gy + 2); g.lineTo(gx - 8, gy - 1); g.moveTo(gx + 5.5, gy + 2); g.lineTo(gx + 8, gy - 1); g.stroke(); // little wisps
       g.fillStyle = LOOK.ink; g.beginPath(); g.arc(gx - 2, gy + 7, 0.9, 0, 6.3); g.arc(gx + 2, gy + 7, 0.9, 0, 6.3); g.fill();
@@ -711,6 +749,12 @@ function water(g, o, f, px, t, bottom) {
 
 return {
   fill: true,
+  // How to play well, in a few lines: what Watch Claude play suggests to Claude when the player leaves its box empty.
+  tips: 'Climb. Hopping in place loses to the tide: get on top of the pile and keep going up.\n' +
+    'Watch the : marks on the map: a block lands there soon. Never stand under one; step aside early.\n' +
+    'Walls are your ladder: jump into the side of a block to cling, then jump again to spring up and away, and steer back to cling higher.\n' +
+    'Keep a way out above you. A pocket closed on every side has no air and ends the round in about 2 seconds.\n' +
+    'Let go of the run in the air to brake; plan a run, a jump and a steer together.',
   inputs: [{ m: 0, j: 0 }, { m: 1, j: 0 }, { m: -1, j: 0 }, { m: 0, j: 1 }, { m: 1, j: 1 }, { m: -1, j: 1 }, { m: 0, j: 0, d: 1 }],
   mount(el, a) {
     root = el; api = a; held.clear(); finger = null; others.clear(); touchM = 0; touchJ = 0; touchJx = null; flickAir = 0; touchD = 0; sentKey = [null, NEUTRAL]; cam = null; zoom = 1; mateOn = false;
@@ -721,7 +765,7 @@ return {
     const typing = (e) =&gt; e.target &amp;&amp; e.target.closest &amp;&amp; e.target.closest('input,textarea,select,[contenteditable]');
     on(window, 'keydown', (e) =&gt; {
       if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (KEYS[e.code]) { e.preventDefault(); if (!e.repeat &amp;&amp; again()) return; held.add(e.code); if (KEYS[e.code] !== 'J') touchM = 0; push(); }
+      if (KEYS[e.code]) { e.preventDefault(); if (!e.repeat &amp;&amp; again()) return; held.add(e.code); byTouch = false; if (KEYS[e.code] !== 'J') touchM = 0; push(); }
       else if (e.code === 'Enter') { if (!again()) api.send(null); }
       else if (!e.repeat &amp;&amp; !/^(Escape|Shift|Control|Alt|Meta|Tab|CapsLock|Fn|OS)$/.test(e.key)) again(); // after a round, any key starts another
     });
@@ -731,6 +775,7 @@ return {
     const steer = (cx) =&gt; { if (finger) finger.cx = cx; if (flickAir) return; const r = box.getBoundingClientRect(); touchM = cx - r.left &lt; r.width / 2 ? -1 : 1; push(); }; // which half of the screen
     resteer = () =&gt; { if (finger &amp;&amp; finger.cx != null) steer(finger.cx); };
     on(box, 'pointerdown', (e) =&gt; {
+      byTouch = true;
       if (again()) return;
       if (e.pointerType === 'mouse' &amp;&amp; e.button !== 0) return;
       try { box.setPointerCapture(e.pointerId); } catch (x) {}
@@ -833,9 +878,10 @@ return {
       g.stroke();
       block(g, pl, px, false);
       for (const b of o.blocks) if (b.y &lt; hi &amp;&amp; b.y + b.h &gt; lo) block(g, b, px, false);
+      for (const b of o.falling) { const ly = landY(o, b); if (ly &lt; hi &amp;&amp; ly &gt; lo - 10 &amp;&amp; b.y &gt; ly + 2) landMark(g, o, b, px); }
       for (const b of o.falling) if (b.y &lt; hi + 40 &amp;&amp; b.y + b.h &gt; lo) block(g, b, px, true);
       for (const q of all.slice().reverse()) { // this screen's own marshmallow last, on top
-        if (q.dead &amp;&amp; (q.dead === 'drowned' ? q.deadFor &gt; 18 : q.deadFor &gt; 40 &amp;&amp; !info.over)) continue;
+        if (q.dead &amp;&amp; (q.dead === 'drowned' ? q.deadFor &gt; 18 : q.deadFor &gt; (q.dead === 'suffocated' ? 62 : 40) &amp;&amp; !info.over)) continue;
         mallow(g, o, q, px);
         // on your own screen with two in the game: a mark over yours at the start and when you drop in
         if (!two() &amp;&amp; all.length &gt; 1 &amp;&amp; q.seat === mine[0] &amp;&amp; !q.dead &amp;&amp; (o.t &lt; 4 || q.fresh)) { g.fillStyle = LOOK.ink; g.beginPath(); g.moveTo(q.x + o.pw / 2 - 6, q.y + q.h + 16); g.lineTo(q.x + o.pw / 2 + 6, q.y + q.h + 16); g.lineTo(q.x + o.pw / 2, q.y + q.h + 7); g.closePath(); g.fill(); }
@@ -854,6 +900,7 @@ return {
     const p = o.p, U = o.u, cols = Math.round(o.w / U), mc = Math.floor((p.x + o.pw / 2) / U) % cols;
     const top = Math.ceil((p.y + 300) / U), bot = Math.max(Math.floor((p.y - 120) / U), Math.floor(o.tide / U) - 1);
     const rows = [];
+    const lands = o.falling.filter((b) =&gt; b.y &lt; p.y + 300).map((b) =&gt; ({ x: b.x, w: b.w, row: Math.round(landY(o, b) / U) }));
     const inCol = (b, c) =&gt; [0, -o.w, o.w].some((d) =&gt; b.x + d &lt; (c + 1) * U - 0.5 &amp;&amp; c * U + 0.5 &lt; b.x + d + b.w);
     for (let r = top; r &gt;= bot; r--) {
       let line = '';
@@ -864,13 +911,15 @@ return {
         else if (hit(o.plat)) ch = '=';
         else if (o.blocks.some(hit)) ch = '#';
         else if (o.falling.some(hit)) ch = 'v';
+        else if (lands.some((l) =&gt; inCol(l, c) &amp;&amp; r === l.row)) ch = ':';
         if (c === mc &amp;&amp; p.y &lt; y1 - 0.5 &amp;&amp; y0 + 0.5 &lt; p.y + (p.h || o.ph)) ch = p.dead ? 'X' : 'M';
         line += ch;
       }
       rows.push(String(r).padStart(4) + ' ' + line);
     }
     const soon = o.falling.filter((b) =&gt; b.y &lt; p.y + 300).sort((a, b) =&gt; a.y - b.y).slice(0, 6)
-      .map((b) =&gt; 'cols ' + Math.floor(b.x / U) + '-' + (Math.floor((b.x + b.w) / U) - 1) + ', bottom ' + Math.round((b.y - p.y) / U) + ' rows above you, falling ' + (b.v * 30 / U).toFixed(1) + ' rows a second');
+      .map((b) =&gt; { const ly = landY(o, b), c0 = Math.floor(b.x / U), c1 = Math.floor((b.x + b.w) / U) - 1, over = mc &gt;= c0 &amp;&amp; mc &lt;= c1;
+        return 'cols ' + c0 + '-' + c1 + ', bottom ' + Math.round((b.y - p.y) / U) + ' rows above you, lands on row ' + Math.round(ly / U) + ' in about ' + (b.v &gt; 0 ? ((b.y - ly) / (b.v * 30)).toFixed(1) : '?') + ' s' + (over &amp;&amp; ly &lt;= p.y + 2 ? ' (RIGHT OVER YOU: move out of cols ' + c0 + '-' + c1 + ')' : ''); });
     return [
       (p.dead ? 'DEAD (' + p.dead + ')' : 'Alive') + ' at ' + o.t + ' s, ' + o.high + ' m best height. Marshmallow M in column ' + mc + ', row ' + (p.y / U).toFixed(1) +
         (p.ground ? ', standing on row ' + (p.y / U - 1).toFixed(1) + '\'s top' : p.wall ? ', clinging to the wall on its ' + (p.wall &lt; 0 ? 'left' : 'right') : ', in the air') + ((p.h || o.ph) &lt; o.ph ? ', squished down' : '') +
@@ -879,12 +928,12 @@ return {
         (p.dead &amp;&amp; p.back != null ? ' You come back in about ' + p.back + ' s if your partner stays alive.' : '') +
         (o.mates || []).map((q) =&gt; ' Partner (seat ' + q.seat + '): ' + (q.dead ? 'down' + (q.back != null ? ', back in about ' + q.back + ' s if you stay alive' : '') : 'column ' + (Math.floor((q.x + o.pw / 2) / U) % cols) + ', row ' + (q.y / U).toFixed(1)) + '.').join(''),
       'Map, ' + cols + ' columns (each 20 px; the world wraps: column 0 sits next to column ' + (cols - 1) + '), rows bottom-up, row number on the left:',
-      '  M you   # landed block (stand on it, cling to its side)   v falling block (crushes you from above)   = platform   ~ water (death)',
+      '  M you   # landed block (stand on it, cling to its side)   v falling block (crushes you from above)   : where a falling block will land   = platform   ~ water (death)',
       ...rows,
       soon.length ? 'Falling nearby: ' + soon.join('; ') + '.' : 'Nothing falling nearby.',
       'Moves (exactly as legal_moves lists them): {m:-1|0|1, j:0|1} = run left / stop / run right, j:1 presses jump. A jump fires only on a fresh press, so send j:0 before the next j:1.',
-      'A move holds until you send another (advance keeps it). In the air you keep drifting: m:0 eases off slowly, so steer against the drift to stop.',
-      '{m:0, j:1, jx:-1..1} aims a jump (-1 hard left, 0 straight up, 1 hard right); jx only goes with m:0. {m:0, j:0|1, tx:X} runs to world x X (0-480) and stops.',
+      'A move holds until you send another. In the air, m:0 brakes your drift to a stop in about half a second; steering the other way stops it faster.',
+      '{m:0, j:1, jx:-1..1} aims a jump (-1 hard left, 0 straight up, 1 hard right); jx only goes with m:0.',
       '{m, j:0, d:1} holds down: on a wall, let go and drop fast; on the ground, crouch to half height.',
       'Jumps rise about 5 rows. Jump into a block\'s side in the air to cling and slide; a jump from a wall springs up and AWAY from it (m toward the wall steers you back to cling higher).',
       'You squeeze into gaps down to half height (1 row is too low, 2 rows is fine) and hop onto a ledge just above your feet.',
@@ -997,7 +1046,7 @@ return {
 {"name":"Mallow Tide"}
 </pre>
 </section>
-<script>window.GAMES = {"build":"mxdso2gj","shelf":"mallow-tide","url":"","canonMenu":"// The agent-pause menu: the canonical one. Every game keeps its own copy as menu.js and makes it its own:\n// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.\n// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See AGENTS.md, \"The pause menu\".\n// The talking-to-Claude part (the lines, the ask box, sending) is the shared piece pieces/menu-chat.js; everything else is here.\n// Change LOOK first; most games need nothing else.\nconst LOOK = {\n  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right\n  inset: 12,                  // px from the edges, or [top or bottom, left or right]\n  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'\n  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',\n  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',\n  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',\n};\nconst CSS = `\n.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};\n  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}\n.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}\n.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}\n.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}\n.am-icon.unread .am-dot{display:block}\n.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}\n@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}\n.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}\n.am-back.on{display:grid}\n.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;\n  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}\n.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}\n.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}\n.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}\n.am-go:disabled{opacity:.5;cursor:default}\n.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}\n.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}` + pieces['menu-chat'].css(LOOK);\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nlet api, chat, root, icon, back, isOpen = false, offs = [];\nfunction place(el) {\n  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);\n  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';\n  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';\n}\nfunction open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); chat.focus(); }\nfunction close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }\nfunction draw() {\n  const g = api.game(), items = api.items();\n  chat.keep(() => { // redrawing must not lose what the player is typing\n    back.querySelector('.am-card').innerHTML =\n      '\u003cdiv>\u003ch2>' + esc(g.name) + '\u003c/h2>\u003cp class=\"am-sub\">' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (chat.working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '\u003c/p>\u003c/div>' +\n      '\u003cbutton class=\"am-go\" data-act=\"resume\">' + (api.guest ? 'Back to the table' : 'Resume') + '\u003c/button>' +\n      chat.html() + // nothing on a page with no one to talk to\n      (items.length ? '\u003cdiv class=\"am-items\">' + items.map((m, i) => '\u003cbutton data-item=\"' + i + '\">' + esc(m.label) + (m.sub ? '\u003csmall>' + esc(m.sub) + '\u003c/small>' : '') + '\u003c/button>').join('') + '\u003c/div>' : '');\n  });\n}\nreturn {\n  mount(el, a) {\n    api = a; root = el;\n    root.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cbutton class=\"am-icon\" aria-label=\"Pause menu\">' +\n      (LOOK.icon === 'pause' ? '\u003cspan class=\"am-bars\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>' : esc(LOOK.icon)) + '\u003cspan class=\"am-dot\">\u003c/span>\u003c/button>\u003cdiv class=\"am-back\" role=\"dialog\" aria-label=\"Pause menu\">\u003cdiv class=\"am-card\">\u003c/div>\u003c/div>';\n    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);\n    chat = pieces['menu-chat'](api, back); offs.push(chat.wire());\n    icon.addEventListener('click', open);\n    back.addEventListener('click', (e) => {\n      if (e.target === back) return close();\n      const b = e.target.closest('button'); if (!b) return;\n      if (b.dataset.act === 'resume') close();\n      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }\n    });\n    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };\n    addEventListener('keydown', keys); offs.push(() => removeEventListener('keydown', keys));\n    offs.push(api.on('line', (l) => { if (chat.opens(l)) open(); if (isOpen) draw(); else if (chat.marks(l)) icon.classList.add('unread'); }));\n    offs.push(api.on('update', () => { if (isOpen) draw(); icon.classList.toggle('working', chat.working()); icon.setAttribute('aria-label', chat.label()); }));\n    offs.push(api.on('close', close));\n    icon.setAttribute('aria-label', chat.label());\n  },\n  // The system asks before it swaps this menu for a new version, or before the game changes.\n  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },\n  open, close, isOpen: () => isOpen,\n};\n","canonPieces":{"menu-chat":"// Piece: the chat workings of a pause menu, shared so every menu doesn't carry its own copy. A game's menu.js keeps what makes it\n// its own (LOOK, where the icon sits, the card, Resume, the items, extras) and hands the talking-to-Claude part to this:\n//   const Chat = pieces['menu-chat'];              // list \"menu-chat\" under \"pieces\" in cartridge.json\n//   Chat.css(LOOK)                                 // styles for the chat: add to the menu's own CSS (uses LOOK.font, line, mute, accent)\n//   chat = Chat(api, el)                           // in mount: el is the element the menu's card lives in\n//   chat.html()                                    // the chat block for the card; '' when nobody can chat (a plain page shows no box)\n//   chat.keep(() => { card.innerHTML = ... })      // redraw the card without losing what is being typed\n//   chat.wire()                                    // once, after mount: sending, option buttons, Enter. Returns a function that undoes it\n//   chat.focus(), chat.working(), chat.label(), chat.marks(line), chat.opens(line)\n// Buttons use the menu's own .am-go class. Change this file only in ways the menus already using it survive.\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nconst keyboard = () => typeof matchMedia === 'function' && matchMedia('(any-hover: hover)').matches;\n// The ask box grows from one line to two as the ask gets longer (it scrolls past that).\nconst fit = (t) => { t.style.height = '46px'; t.style.height = Math.min(68, t.scrollHeight + 4) + 'px'; };\nfunction Chat(api, el) {\n  const box = () => el.querySelector('.am-ask textarea');\n  const working = () => !!(api.chat.working && api.chat.working()); // Claude is busy with an ask: the icon can show it\n  return {\n    working,\n    html() {\n      const who = api.chat.who(); if (!who) return ''; // no one to talk to: no chat box and no notes from the table\n      const lines = api.chat.lines().slice(-30), busy = api.chat.busy();\n      return '\u003cdiv>\u003ch3>Talk to ' + esc(who.name) + '\u003c/h3>\u003cp class=\"am-sub\">' + esc(who.line || '') + '\u003c/p>\u003c/div>' +\n        '\u003cdiv class=\"am-log\" aria-live=\"polite\">' + lines.map((l) => '\u003cp class=\"' + l.from + '\">' + (l.options ? '\u003cb>' + esc(l.text) + '\u003c/b>\u003cspan class=\"am-opts\">' +\n          l.options.map((o, i) => '\u003cbutton class=\"am-go\" data-pick=\"' + l.id + ':' + i + '\">' + esc(o) + '\u003c/button>').join('') + '\u003c/span>' : esc(l.text)) + '\u003c/p>').join('') + '\u003c/div>' +\n        '\u003cform class=\"am-ask\">\u003ctextarea rows=\"1\" placeholder=\"' + esc(who.placeholder || 'Ask for any change') + '\"' + (busy ? ' disabled' : '') + '>\u003c/textarea>\u003cbutton class=\"am-go\"' + (busy ? ' disabled' : '') + '>Ask\u003c/button>\u003c/form>';\n    },\n    keep(draw) {\n      const was = box(), typed = was ? was.value : '', focused = was && document.activeElement === was;\n      draw();\n      const log = el.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;\n      const now = box(); if (now && typed) { now.value = typed; fit(now); } if (now && focused) now.focus();\n    },\n    wire() {\n      const click = (e) => { const b = e.target.closest && e.target.closest('button[data-pick]'); if (b) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); } };\n      const submit = (e) => { if (!e.target.matches('.am-ask')) return; e.preventDefault(); const i = box(), t = i.value.trim(); if (t) { i.value = ''; fit(i); api.chat.send(t); } };\n      const input = (e) => { if (e.target.matches('.am-ask textarea')) fit(e.target); };\n      // With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter is a new line and Ask sends.\n      const keydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.am-ask textarea') && keyboard()) { e.preventDefault(); e.target.form.requestSubmit(); } };\n      const on = { click, submit, input, keydown };\n      for (const k in on) el.addEventListener(k, on[k]);\n      return () => { for (const k in on) el.removeEventListener(k, on[k]); };\n    },\n    focus() { const i = box(); if (i && keyboard()) i.focus(); },                    // with a keyboard, the cursor starts in the ask box\n    label: () => (api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'), // what the icon says to a screen reader\n    marks: (l) => l.from !== 'me' && !!api.chat.who(),                               // a new line the player hasn't seen: mark the icon\n    opens: (l) => !!l.options,                                                       // Claude asked a question: open the menu\n  };\n}\nChat.css = (L) => `\n.am-log{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto} /* old lines get less room than typing a new ask */\n.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}\n.am-log p.me{margin-left:auto;background:${L.accent}33}.am-log p.table{background:none;color:${L.mute};font-size:14px;padding:2px 4px}\n.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}\n.am-ask{display:flex;gap:8px;align-items:flex-end}.am-ask textarea{flex:1;box-sizing:border-box;border:2px solid ${L.line};border-radius:14px;padding:10px 12px;height:46px;max-height:68px;resize:none;overflow-y:auto;font:16px/22px ${L.font};background:transparent;color:inherit} /* one line, two when the ask is long */`;\nreturn Chat;\n"},"games":[{"id":"mallow-tide","name":"Mallow Tide","parent":null,"version":{"n":17,"note":"Shut in by blocks with no way out, a marshmallow holds its breath (puffed pink cheeks, turning blue, worried dots) and runs out of air after about 2.5 s; its little ghost floats away","at":1796672381909,"scope":"rules"},"pieces":{},"fileList":["rules.js","view.js","menu.js","cartridge.json"]}]};
+<script>window.GAMES = {"build":"mxdz9lqf","shelf":"mallow-tide","url":"","canonMenu":"// The agent-pause menu: the canonical one. Every game keeps its own copy as menu.js and makes it its own:\n// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.\n// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See AGENTS.md, \"The pause menu\".\n// The talking-to-Claude part (the lines, the ask box, sending) is the shared piece pieces/menu-chat.js; everything else is here.\n// Change LOOK first; most games need nothing else.\nconst LOOK = {\n  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right\n  inset: 12,                  // px from the edges, or [top or bottom, left or right]\n  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'\n  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',\n  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',\n  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',\n};\nconst CSS = `\n.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};\n  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}\n.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}\n.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}\n.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}\n.am-icon.unread .am-dot{display:block}\n.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}\n@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}\n.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}\n.am-back.on{display:grid}\n.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;\n  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}\n.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}\n.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}\n.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}\n.am-go:disabled{opacity:.5;cursor:default}\n.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}\n.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}` + pieces['menu-chat'].css(LOOK);\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nlet api, chat, root, icon, back, isOpen = false, offs = [];\nfunction place(el) {\n  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);\n  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';\n  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';\n}\nfunction open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); chat.focus(); }\nfunction close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }\nfunction draw() {\n  const g = api.game(), items = api.items();\n  chat.keep(() => { // redrawing must not lose what the player is typing\n    back.querySelector('.am-card').innerHTML =\n      '\u003cdiv>\u003ch2>' + esc(g.name) + '\u003c/h2>\u003cp class=\"am-sub\">' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (chat.working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '\u003c/p>\u003c/div>' +\n      '\u003cbutton class=\"am-go\" data-act=\"resume\">' + (api.guest ? 'Back to the table' : 'Resume') + '\u003c/button>' +\n      chat.html() + // nothing on a page with no one to talk to\n      (items.length ? '\u003cdiv class=\"am-items\">' + items.map((m, i) => '\u003cbutton data-item=\"' + i + '\">' + esc(m.label) + (m.sub ? '\u003csmall>' + esc(m.sub) + '\u003c/small>' : '') + '\u003c/button>').join('') + '\u003c/div>' : '');\n  });\n}\nreturn {\n  mount(el, a) {\n    api = a; root = el;\n    root.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cbutton class=\"am-icon\" aria-label=\"Pause menu\">' +\n      (LOOK.icon === 'pause' ? '\u003cspan class=\"am-bars\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>' : esc(LOOK.icon)) + '\u003cspan class=\"am-dot\">\u003c/span>\u003c/button>\u003cdiv class=\"am-back\" role=\"dialog\" aria-label=\"Pause menu\">\u003cdiv class=\"am-card\">\u003c/div>\u003c/div>';\n    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);\n    chat = pieces['menu-chat'](api, back); offs.push(chat.wire());\n    icon.addEventListener('click', open);\n    back.addEventListener('click', (e) => {\n      if (e.target === back) return close();\n      const b = e.target.closest('button'); if (!b) return;\n      if (b.dataset.act === 'resume') close();\n      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }\n    });\n    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };\n    addEventListener('keydown', keys); offs.push(() => removeEventListener('keydown', keys));\n    offs.push(api.on('line', (l) => { if (chat.opens(l)) open(); if (isOpen) draw(); else if (chat.marks(l)) icon.classList.add('unread'); }));\n    offs.push(api.on('update', () => { if (isOpen) draw(); icon.classList.toggle('working', chat.working()); icon.setAttribute('aria-label', chat.label()); }));\n    offs.push(api.on('close', close));\n    icon.setAttribute('aria-label', chat.label());\n  },\n  // The system asks before it swaps this menu for a new version, or before the game changes.\n  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },\n  open, close, isOpen: () => isOpen,\n};\n","canonPieces":{"menu-chat":"// Piece: the chat workings of a pause menu, shared so every menu doesn't carry its own copy. A game's menu.js keeps what makes it\n// its own (LOOK, where the icon sits, the card, Resume, the items, extras) and hands the talking-to-Claude part to this:\n//   const Chat = pieces['menu-chat'];              // list \"menu-chat\" under \"pieces\" in cartridge.json\n//   Chat.css(LOOK)                                 // styles for the chat: add to the menu's own CSS (uses LOOK.font, line, mute, accent)\n//   chat = Chat(api, el)                           // in mount: el is the element the menu's card lives in\n//   chat.html()                                    // the chat block for the card; '' when nobody can chat (a plain page shows no box)\n//   chat.keep(() => { card.innerHTML = ... })      // redraw the card without losing what is being typed\n//   chat.wire()                                    // once, after mount: sending, option buttons, Enter. Returns a function that undoes it\n//   chat.focus(), chat.working(), chat.label(), chat.marks(line), chat.opens(line)\n// Buttons use the menu's own .am-go class. Change this file only in ways the menus already using it survive.\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nconst keyboard = () => typeof matchMedia === 'function' && matchMedia('(any-hover: hover)').matches;\n// The ask box grows from one line to two as the ask gets longer (it scrolls past that).\nconst fit = (t) => { t.style.height = '46px'; t.style.height = Math.min(68, t.scrollHeight + 4) + 'px'; };\nfunction Chat(api, el) {\n  const box = () => el.querySelector('.am-ask textarea');\n  const working = () => !!(api.chat.working && api.chat.working()); // Claude is busy with an ask: the icon can show it\n  return {\n    working,\n    html() {\n      const who = api.chat.who(); if (!who) return ''; // no one to talk to: no chat box and no notes from the table\n      const lines = api.chat.lines().slice(-30), busy = api.chat.busy();\n      return '\u003cdiv>\u003ch3>Talk to ' + esc(who.name) + '\u003c/h3>\u003cp class=\"am-sub\">' + esc(who.line || '') + '\u003c/p>\u003c/div>' +\n        '\u003cdiv class=\"am-log\" aria-live=\"polite\">' + lines.map((l) => '\u003cp class=\"' + l.from + '\">' + (l.options ? '\u003cb>' + esc(l.text) + '\u003c/b>\u003cspan class=\"am-opts\">' +\n          l.options.map((o, i) => '\u003cbutton class=\"am-go\" data-pick=\"' + l.id + ':' + i + '\">' + esc(o) + '\u003c/button>').join('') + '\u003c/span>' : esc(l.text)) + '\u003c/p>').join('') + '\u003c/div>' +\n        '\u003cform class=\"am-ask\">\u003ctextarea rows=\"1\" placeholder=\"' + esc(who.placeholder || 'Ask for any change') + '\"' + (busy ? ' disabled' : '') + '>\u003c/textarea>\u003cbutton class=\"am-go\"' + (busy ? ' disabled' : '') + '>Ask\u003c/button>\u003c/form>';\n    },\n    keep(draw) {\n      const was = box(), typed = was ? was.value : '', focused = was && document.activeElement === was;\n      draw();\n      const log = el.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;\n      const now = box(); if (now && typed) { now.value = typed; fit(now); } if (now && focused) now.focus();\n    },\n    wire() {\n      const click = (e) => { const b = e.target.closest && e.target.closest('button[data-pick]'); if (b) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); } };\n      const submit = (e) => { if (!e.target.matches('.am-ask')) return; e.preventDefault(); const i = box(), t = i.value.trim(); if (t) { i.value = ''; fit(i); api.chat.send(t); } };\n      const input = (e) => { if (e.target.matches('.am-ask textarea')) fit(e.target); };\n      // With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter is a new line and Ask sends.\n      const keydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.am-ask textarea') && keyboard()) { e.preventDefault(); e.target.form.requestSubmit(); } };\n      const on = { click, submit, input, keydown };\n      for (const k in on) el.addEventListener(k, on[k]);\n      return () => { for (const k in on) el.removeEventListener(k, on[k]); };\n    },\n    focus() { const i = box(); if (i && keyboard()) i.focus(); },                    // with a keyboard, the cursor starts in the ask box\n    label: () => (api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'), // what the icon says to a screen reader\n    marks: (l) => l.from !== 'me' && !!api.chat.who(),                               // a new line the player hasn't seen: mark the icon\n    opens: (l) => !!l.options,                                                       // Claude asked a question: open the menu\n  };\n}\nChat.css = (L) => `\n.am-log{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto} /* old lines get less room than typing a new ask */\n.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}\n.am-log p.me{margin-left:auto;background:${L.accent}33}.am-log p.table{background:none;color:${L.mute};font-size:14px;padding:2px 4px}\n.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}\n.am-ask{display:flex;gap:8px;align-items:flex-end}.am-ask textarea{flex:1;box-sizing:border-box;border:2px solid ${L.line};border-radius:14px;padding:10px 12px;height:46px;max-height:68px;resize:none;overflow-y:auto;font:16px/22px ${L.font};background:transparent;color:inherit} /* one line, two when the ask is long */`;\nreturn Chat;\n"},"games":[{"id":"mallow-tide","name":"Mallow Tide","parent":null,"version":{"n":18,"note":"Tap away from a wall to let go; keys let go in the air brake the drift; quiet marks where falling blocks will land; out of air plays a 2-second ending; tips for Claude","at":1796690721247,"scope":"rules"},"pieces":{},"fileList":["rules.js","view.js","menu.js","cartridge.json"]}]};
 // The games' files are the plain-text blocks above (readable without running anything); the page reads them from there.
 for (const g of GAMES.games) { g.files = {}; for (const p of document.querySelectorAll('#game-files pre.src')) if (p.dataset.game === g.id) g.files[p.dataset.file] = p.textContent; }</script>
 <script src="trystero.js"></script>
@@ -1824,7 +1873,7 @@ ST.add('menu-host', (ST) => {
     },
     resume() {
       if (!ST.menuOpen) return; ST.menuOpen = false;
-      if (pausedIt) { pausedIt = false; if (!T.over() && !T.loading) T.resume(); } // after a change, T.resume counts 3, 2, 1 first
+      if (pausedIt) { pausedIt = false; if (!T.over() && !T.loading && !ST.holdPause) T.resume(); } // after a change, T.resume counts 3, 2, 1 first; an item that opens its own panel (ST.holdPause) keeps the game paused
       ST.redraw();
     },
     game: () => (ST.remote && ST.remoteGame ? { id: ST.remoteGame.id, name: ST.remoteGame.name } : { id: T.game.id, name: T.game.name }),
@@ -2474,116 +2523,195 @@ ST.add('webmcp', (ST) => {
 });
 
 // Module: watch Claude play. On a page that can ask Claude (claude.ai's sample), the pause menu offers "Watch Claude play":
-// a fast model plays this screen's seat a few rounds, right here, while the player watches, then says what it noticed in the
-// menu's chat. It reads what the seat sees (the view's text() when there is one, else the observation) and picks from the
-// legal moves, one decision at a time. A real-time game runs a short slice after each move and waits, paused, while the
-// model thinks. A tap, a key or opening the menu hands the game back to the player.
+// a model plays this screen's seat a few rounds, right here, while the player watches, then says what it noticed in the
+// menu's chat. First a small panel: the player's own instructions for how to play (the game's tips, view.tips, are the
+// placeholder) and which model (fast or smarter). It reads what the seat sees (the view's text() when there is one, else the
+// observation) and answers with a short plan: a few moves, each held for a moment. A real-time game runs the plan, then waits,
+// paused, while the model thinks again. It is told what ended its last round (with the picture of that moment) and what it
+// noted last time. It picks from the view's plain moves (view.inputs) when they are all legal, else from legal().
+// A tap, a key or opening the menu hands the game back to the player.
+// Each run is kept in the page's store (plays/<id>, owner only) so Claude Code can read it later.
 ST.add('autoplay', (ST) => {
   const T = ST.table;
-  const ROUNDS = 3, PICK = { min: 150, max: 1200, usual: 450 };
-  let run = null; // {stop, steps, rounds}
+  const ROUNDS = 3, PICK = { min: 120, max: 1200, usual: 400 }, PLAN = { steps: 4, total: 1800 };
+  const MODELS = { fast: { tier: 'quick', label: 'Fast' }, smart: { tier: 'default', label: 'Smarter' } };
+  const GENERIC = 'Play to do well, not just to stay safe for a moment. Think about what is coming, not only what is here. When something ends a round, work out why and avoid it next time.';
+  let run = null; // the run in progress: {steps, rounds, ends, ...}
   const sampleOk = () => !!(ST.cap && ST.cap.sample);
   const mine = () => T.seats.findIndex((s) => s.kind === 'local');
+  const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const gid = () => (T.game && T.game.id) || 'game';
   ST.autoplay = false;
+
+  const view = () => { try { return Core.compileView(T.game.files['view.js'], T.pieces); } catch (e) { return null; } };
+  const tipsOf = () => { const v = view(); return (v && typeof v.tips === 'string' && v.tips.trim()) || GENERIC; };
 
   // On screen while it plays: what the model is doing and why, and how to take over.
   let cap = null, tag = null;
+  function styles() {
+    if (typeof document === 'undefined' || document.getElementById('ap-css')) return;
+    const css = document.createElement('style'); css.id = 'ap-css';
+    css.textContent = '#ap-cap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;max-width:min(92vw,520px);font:600 15px/1.3 system-ui,sans-serif;color:#fff;background:rgba(17,17,17,.88);border-radius:12px;padding:8px 12px;pointer-events:none}' +
+      '#ap-tag{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:40;font:700 12px/1.2 system-ui,sans-serif;color:#111;background:#fff;border:2px solid #111;border-radius:10px;padding:5px 9px;pointer-events:none;white-space:nowrap}' +
+      '#ap-cap:empty,#ap-tag:empty{display:none}' +
+      '#ap-set{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.6)}' +
+      '#ap-set .box{width:min(92vw,460px);background:#fff;color:#111;border:3px solid #111;border-radius:14px;padding:14px;font:15px/1.35 system-ui,sans-serif;box-shadow:0 6px 0 #111}' +
+      '#ap-set h3{margin:0 0 6px;font-size:17px}#ap-set p{margin:0 0 8px;color:#444;font-size:13px}' +
+      '#ap-set textarea{width:100%;box-sizing:border-box;min-height:160px;max-height:45vh;font:14px/1.35 system-ui,sans-serif;border:2px solid #111;border-radius:10px;padding:8px;resize:vertical}' +
+      '#ap-set .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}#ap-set .grow{flex:1}' +
+      '#ap-set button{font:700 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;cursor:pointer}' +
+      '#ap-set button.on,#ap-set button.go{background:#111;color:#fff}#ap-set .link{border:0;min-height:32px;padding:0;text-decoration:underline;font-weight:600;font-size:13px}';
+    document.head.append(css);
+  }
   function show(text) {
     if (typeof document === 'undefined') return;
-    if (!cap) {
-      const css = document.createElement('style');
-      css.textContent = '#ap-cap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;max-width:min(92vw,520px);font:600 15px/1.3 system-ui,sans-serif;color:#fff;background:rgba(17,17,17,.88);border-radius:12px;padding:8px 12px;pointer-events:none}' +
-        '#ap-tag{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:40;font:700 12px/1.2 system-ui,sans-serif;color:#111;background:#fff;border:2px solid #111;border-radius:10px;padding:5px 9px;pointer-events:none;white-space:nowrap}' +
-        '#ap-cap:empty,#ap-tag:empty{display:none}';
-      document.head.append(css);
-      cap = document.createElement('div'); cap.id = 'ap-cap'; tag = document.createElement('div'); tag.id = 'ap-tag';
-      document.body.append(cap, tag);
-    }
+    if (!cap) { styles(); cap = document.createElement('div'); cap.id = 'ap-cap'; tag = document.createElement('div'); tag.id = 'ap-tag'; document.body.append(cap, tag); }
     cap.textContent = text || '';
   }
   const label = (r) => { if (tag) tag.textContent = r ? 'Claude is playing · round ' + r + ' of ' + ROUNDS + ' · tap to take over' : ''; };
 
+  // Before it plays: how should Claude play (the player's words, the game's tips if left empty), and which model.
+  function setup() {
+    if (typeof document === 'undefined') return play({});
+    styles();
+    const tips = tipsOf(), saved = store.get('st.coach.' + gid(), ''), model0 = store.get('st.coachModel', 'fast');
+    const el = document.createElement('div'); el.id = 'ap-set';
+    el.innerHTML = '<div class="box" role="dialog" aria-label="Watch Claude play"><h3>Watch Claude play</h3>' +
+      '<p>How should Claude play? Leave it empty to use the tips shown.</p><textarea></textarea>' +
+      '<div class="row"><span>Model</span><button data-m="fast">Fast</button><button data-m="smart">Smarter</button><span class="grow"></span><button class="link" data-reset>Use the tips</button></div>' +
+      '<div class="row"><span class="grow"></span><button data-cancel>Cancel</button><button class="go" data-go>Play ' + ROUNDS + ' rounds</button></div></div>';
+    const ta = el.querySelector('textarea'); ta.placeholder = tips; ta.value = saved && saved !== tips ? saved : '';
+    let model = MODELS[model0] ? model0 : 'fast';
+    const marks = () => el.querySelectorAll('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === model));
+    marks();
+    ST.holdPause = true; if (T.rules.meta.clock === 'tick' && !T.paused) T.pause();
+    const done = (go) => {
+      el.remove(); removeEventListener('keydown', esc, true); ST.holdPause = false;
+      if (!go) { if (T.rules.meta.clock === 'tick' && !T.over()) { T.changedWhilePaused = true; T.pickup = 'Tap to go on (3, 2, 1)'; } ST.redraw && ST.redraw(); return; }
+      const coach = ta.value.trim(); store.set('st.coach.' + gid(), coach); store.set('st.coachModel', model);
+      play({ coach: coach || tips, own: !!coach, model });
+    };
+    const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
+    addEventListener('keydown', esc, true);
+    el.addEventListener('click', (e) => {
+      if (e.target === el) return done(false);
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.m) { model = b.dataset.m; marks(); }
+      else if (b.hasAttribute('data-reset')) { ta.value = ''; ta.focus(); }
+      else if (b.hasAttribute('data-cancel')) done(false);
+      else if (b.hasAttribute('data-go')) done(true);
+    });
+    document.body.append(el);
+    setTimeout(() => ta.focus(), 50);
+  }
+
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const picture = (seat) => {
-    const obs = T.observe(seat);
-    try { const v = Core.compileView(T.game.files['view.js'], T.pieces); if (v.text) return v.text(obs); } catch (e) {}
+    const obs = T.observe(seat), v = view();
+    try { if (v && v.text) return v.text(obs); } catch (e) {}
     return JSON.stringify(obs).slice(0, 6000);
   };
+  // The moves offered: the view's plain moves when it lists them and they are all legal now, else every legal move.
+  const offered = (seat) => {
+    const legal = T.legal(seat), v = view(), plain = v && Array.isArray(v.inputs) ? v.inputs.filter((m) => m && typeof m === 'object') : [];
+    return plain.length && plain.every((m) => legal.some((l) => Core.same(l, m))) ? plain : legal;
+  };
 
-  async function decide(seat, recent) {
-    const legal = T.legal(seat), tick = T.rules.meta.clock === 'tick';
-    const prompt = 'You are playing the browser game "' + T.game.name + '" yourself, right now, while its owner watches. Play to do well, and notice what it is like to play.\n\n' +
-      'What you see:\n' + picture(seat) + '\n\n' +
-      (recent.length ? 'Your last moves (oldest first): ' + recent.map((r) => JSON.stringify(r.move) + ' "' + r.why + '"' + (r.after ? ' -> ' + r.after : '')).join('; ') + '\n\n' : '') +
-      'Legal moves, pick exactly one of these: ' + JSON.stringify(legal) + '\n\n' +
-      (tick ? 'The game is real time: after your move it runs for ms milliseconds (' + PICK.min + ' to ' + PICK.max + ') and waits for your next move. The move holds until you send another.\n' : '') +
-      'Answer with JSON only: {"move": <one legal move>, ' + (tick ? '"ms": <number>, ' : '') + '"why": "<what you are doing, at most 10 words, for the watcher>"}';
-    const t0 = Date.now(), r = await ST.cap.sample.json(prompt, { modelTier: 'quick', cache: false }), think = Date.now() - t0;
-    let move = r && r.move;
-    if (typeof move === 'string') { try { move = JSON.parse(move); } catch (e) {} }
-    const ok = legal.find((l) => Core.same(l, move));
-    return { move: ok || legal[0], why: String((r && r.why) || '').slice(0, 120) || '…', ms: Math.max(PICK.min, Math.min(PICK.max, +(r && r.ms) || PICK.usual)), off: !ok, think, asked: ok ? undefined : move };
+  async function decide(seat, ctx) {
+    const legal = T.legal(seat), moves = offered(seat), tick = T.rules.meta.clock === 'tick';
+    const prompt = 'You are playing the browser game "' + T.game.name + '" yourself, right now, while its owner watches. Play well, and notice what it is like to play.\n\n' +
+      'How to play (from the owner' + (ctx.own ? '' : '; the game\'s own tips') + '):\n' + ctx.coach + '\n\n' +
+      (ctx.memory ? 'Last time you played, you noted:\n' + ctx.memory + '\n\n' : '') +
+      (ctx.lastEnd ? 'Your last round ended: ' + ctx.lastEnd.text + '. This is what you saw just before; do not let it happen again:\n' + ctx.lastEnd.look + '\n\n' : '') +
+      'What you see now:\n' + picture(seat) + '\n\n' +
+      (ctx.recent.length ? 'What you just did (oldest first): ' + ctx.recent.map((r) => r.plan.map((x) => JSON.stringify(x.move) + (tick ? ' for ' + x.ms + ' ms' : '')).join(', ') + ' "' + r.why + '"' + (r.after ? ' -> ' + r.after : '')).join('; ') + '\n\n' : '') +
+      'Moves you can make: ' + JSON.stringify(moves) + '\n\n' +
+      (tick
+        ? 'The game is real time. Answer with a short plan: 1 to ' + PLAN.steps + ' moves, each held for ms milliseconds (' + PICK.min + ' to ' + PICK.max + ', at most ' + PLAN.total + ' in all), then the game pauses for your next plan. A move holds until the next one. Use a plan for things that need timing (run, then jump, then steer).\n' +
+          'Answer with JSON only: {"plan": [{"move": <one of the moves>, "ms": <number>}, ...], "why": "<what you are doing, at most 10 words, for the watcher>"}'
+        : 'Answer with JSON only: {"plan": [{"move": <one of the moves>}], "why": "<what you are doing, at most 10 words, for the watcher>"}');
+    const t0 = Date.now(), r = await ST.cap.sample.json(prompt, { modelTier: MODELS[ctx.model].tier, cache: false }), think = Date.now() - t0;
+    let raw = r && Array.isArray(r.plan) ? r.plan : r && r.move !== undefined ? [{ move: r.move, ms: r.ms }] : [];
+    if (!tick) raw = raw.slice(0, 1);
+    const plan = [], asked = []; let total = 0, off = 0;
+    for (const x of raw.slice(0, PLAN.steps)) {
+      let move = x && x.move; if (typeof move === 'string') { try { move = JSON.parse(move); } catch (e) {} }
+      const ok = legal.find((l) => Core.same(l, move)); if (!ok) { off++; asked.push(move); continue; }
+      const ms = Math.max(PICK.min, Math.min(PICK.max, +(x && x.ms) || PICK.usual));
+      if (tick && total + ms > PLAN.total && plan.length) break;
+      plan.push(tick ? { move: ok, ms } : { move: ok }); total += ms;
+    }
+    if (!plan.length) plan.push(tick ? { move: moves[0], ms: PICK.usual } : { move: legal[0] });
+    return { plan, why: String((r && r.why) || '').slice(0, 120) || '…', off, asked, think };
   }
 
   async function report(log) {
-    const rounds = log.rounds.map((r, i) => 'Round ' + (i + 1) + ': ' + r).join('\n');
-    const moves = log.steps.slice(-60).map((s) => s.round + '.' + s.at + ' ' + JSON.stringify(s.move) + ' "' + s.why + '"').join('\n');
-    const prompt = 'You just played the browser game "' + T.game.name + '" yourself, ' + log.rounds.length + ' round(s), while its owner watched. ' +
-      'He makes this game for fun and wants your honest observations as a player.\n\nHow the rounds ended:\n' + (rounds || '(stopped early)') +
-      '\n\nWhat the game told you about itself (last look):\n' + log.lastLook + '\n\nYour moves (round.time move "why"), most recent 60:\n' + moves +
-      (log.off ? '\n\n' + log.off + ' of your moves were not legal and were replaced.' : '') +
-      '\n\nWrite a short report in plain words, no code: what you tried, what got you, what felt good or confusing, anything that looked like a bug, and one or two ideas. About 120 words.';
-    const r = await ST.cap.sample(prompt, { modelTier: 'quick', cache: false });
+    const rounds = log.rounds.map((r, i) => 'Round ' + (i + 1) + ': ' + r + (log.ends[i] ? '\nWhat you saw just before:\n' + log.ends[i] : '')).join('\n\n');
+    const moves = log.steps.slice(-40).map((s) => s.round + '.' + s.at + ' ' + s.plan.map((x) => JSON.stringify(x.move) + (x.ms ? ' ' + x.ms + 'ms' : '')).join(', ') + ' "' + s.why + '"').join('\n');
+    const think = log.steps.length ? Math.round(log.steps.reduce((a, s) => a + (s.think || 0), 0) / log.steps.length) : 0;
+    const prompt = 'You just played the browser game "' + T.game.name + '" yourself (' + MODELS[log.model].label.toLowerCase() + ' model), ' + log.rounds.length + ' round(s), while its owner watched. ' +
+      'He makes this game for fun and wants your honest observations as a player.\n\nHow you were told to play:\n' + log.coach +
+      (log.memory ? '\n\nWhat you noted last time:\n' + log.memory : '') +
+      '\n\nHow the rounds ended:\n' + (rounds || '(stopped early)') +
+      '\n\nWhat the game told you about itself (last look):\n' + log.lastLook + '\n\nYour plans (round.time moves "why"), most recent 40:\n' + moves +
+      '\n\nYou took about ' + think + ' ms to think each time.' + (log.off ? ' ' + log.off + ' of your moves were not allowed and were dropped.' : '') +
+      '\n\nWrite a short report in plain words, no code: what you tried, what ended each round and why (look at the pictures and the round endings: be exact about the cause), what felt good or confusing, anything that looked like a bug, how it went compared with last time if you know, and one or two ideas. About 140 words.';
+    const r = await ST.cap.sample(prompt, { modelTier: MODELS[log.model].tier, cache: false });
     return (r && r.text) || '';
   }
 
-  // Each run is kept in the page's store (plays/<time>, owner only) so Claude Code can read it later and help improve the play,
+  // Each run is kept in the page's store (plays/<id>, owner only) so Claude Code can read it later and help improve the play,
   // the game and the system. Quietly skipped where there is no store.
-  const kept = { get: () => { try { return JSON.parse(localStorage.getItem('st.playsKept') || '[]'); } catch (e) { return []; } },
-    add: (id) => { try { localStorage.setItem('st.playsKept', JSON.stringify(kept.get().concat(id).slice(-50))); } catch (e) {} } };
-  async function keepRun(log, report, lineId) {
+  const kept = { get: () => store.get('st.playsKept', []), add: (id) => store.set('st.playsKept', kept.get().concat(id).slice(-50)) };
+  async function keepRun(log, text, lineId) {
+    if (text) store.set('st.lastPlay.' + gid(), { report: text, rounds: log.rounds, at: Date.now() });
     const db = ST.cap && ST.cap.db; if (!db) return;
     if (lineId) kept.add(lineId);
-    const doc = { game: T.game.id || T.game.name, name: T.game.name, at: new Date().toISOString(), screen: typeof innerWidth === 'number' ? innerWidth + 'x' + innerHeight : '',
-      rounds: log.rounds, stopped: log.stopped || '', off: log.off, steps: log.steps, ends: log.ends, lastLook: log.lastLook, report: report || '' };
+    const doc = { game: gid(), name: T.game.name, at: new Date().toISOString(), screen: typeof innerWidth === 'number' ? innerWidth + 'x' + innerHeight : '',
+      model: log.model, coach: log.coach, ownCoach: log.own, memory: log.memory || '',
+      rounds: log.rounds, stopped: log.stopped || '', off: log.off, steps: log.steps, ends: log.ends, lastLook: log.lastLook, report: text || '' };
     let json = JSON.stringify(doc);
     for (let i = 0; json.length > 250000 && i < 6; i++) { doc.steps = doc.steps.map((s, j) => (j % 2 ? { ...s, look: undefined } : s)).slice(-Math.floor(doc.steps.length * 0.7)); json = JSON.stringify(doc); }
     try { await db.doc('plays/' + Date.now().toString(36)).set(JSON.parse(json)); ST.say('Saved this run for Claude Code: ask it what Claude noticed.', false, 'table'); } catch (e) {}
   }
-
   // A run from before runs were kept lives only in this browser's chat: send its summary and report along once.
   (async () => {
     if (typeof localStorage === 'undefined') return;
     for (let i = 0; i < 30 && !(ST.cap && ST.cap.db); i++) await wait(500);
     const db = ST.cap && ST.cap.db; if (!db) return;
-    let lines = []; try { lines = JSON.parse(localStorage.getItem('st.lines') || '[]'); } catch (e) { return; }
-    const done = kept.get();
+    const lines = store.get('st.lines', []), done = kept.get();
     for (let i = 0; i < lines.length; i++) {
-      const l = lines[i]; if (l.from !== 'table' || !/^Claude played /.test(l.text) || !l.id || done.includes(l.id)) continue;
-      const next = lines[i + 1], report = next && next.from === 'claude' ? next.text : '';
-      try { await db.doc('plays/' + l.id).set({ game: T.game && T.game.id || '', recovered: true, summary: l.text, report }); kept.add(l.id); } catch (e) { return; }
+      const l = lines[i]; if (!l || l.from !== 'table' || !/^Claude (\(\w+\) )?played /.test(l.text) || !l.id || done.includes(l.id)) continue;
+      const next = lines[i + 1], text = next && next.from === 'claude' ? next.text : '';
+      try { await db.doc('plays/' + l.id).set({ game: gid(), recovered: true, summary: l.text, report: text }); kept.add(l.id); } catch (e) { return; }
     }
   })();
 
   function stop(why) { if (run) { run.stopped = why || 'stopped'; } }
   const interrupt = (e) => { if (!run) return; if (e.type === 'keydown' && /^(Shift|Control|Alt|Meta|Tab|CapsLock|Fn|OS)$/.test(e.key)) return; stop('You took over'); };
 
-  async function play() {
+  async function play(opts) {
     if (run || !sampleOk()) return;
     const seat = mine(); if (seat < 0) return ST.say('There is no seat on this screen for Claude to play.');
     for (let i = 0; i < 40 && T.loading; i++) await wait(100); // a 3, 2, 1 from closing the menu plays out first
     if (T.over()) T.newGame();
-    const log = run = { steps: [], rounds: [], ends: [], off: 0, lastLook: '', stopped: null };
+    const last = store.get('st.lastPlay.' + gid(), null);
+    const log = run = { steps: [], rounds: [], ends: [], off: 0, lastLook: '', stopped: null, model: MODELS[opts.model] ? opts.model : 'fast', coach: opts.coach || tipsOf(), own: !!opts.own,
+      memory: last && last.report ? String(last.report).slice(0, 1200) : '' };
     ST.autoplay = true; ST.redraw && ST.redraw();
     addEventListener('pointerdown', interrupt, true); addEventListener('keydown', interrupt, true);
     const tick = T.rules.meta.clock === 'tick';
-    let round = 1, recent = [], started = Date.now(); show('Claude is looking at the game…'); label(round);
+    let round = 1, recent = [], lastEnd = null; const started = Date.now(); show('Claude is looking at the game…'); label(round);
     if (tick && !T.paused) T.pause();
     try {
       while (!log.stopped) {
         if (ST.menuOpen || ST.away || ST.remote) { log.stopped = 'Paused'; break; }
         if (T.over()) {
-          const o = T.over(), ot = (T.observe(seat) || {}).t; log.rounds.push((o.text || 'over') + (ot != null && !/\d s\b/.test(o.text || '') ? ' at ' + ot + ' s' : '')); log.ends.push(picture(seat)); show('Claude: ' + (o.text || 'Round over'));
+          const o = T.over(), ot = (T.observe(seat) || {}).t, text = (o.text || 'over') + (ot != null && !/\d s\b/.test(o.text || '') ? ' at ' + ot + ' s' : '');
+          const look = log.lastLook || picture(seat);
+          log.rounds.push(text); log.ends.push(look); lastEnd = { text, look };
+          show('Claude: ' + (o.text || 'Round over'));
           await wait(2200); if (log.stopped) break;
           if (round >= ROUNDS) break;
           round++; label(round); recent = []; T.newGame(); if (tick) T.pause(); continue;
@@ -2591,20 +2719,22 @@ ST.add('autoplay', (ST) => {
         if (!T.legal(seat).length) { if (tick) { T.changedWhilePaused = false; T.resume(); await wait(300); T.pause(); } else await wait(400); continue; } // waiting for someone else
         log.lastLook = picture(seat);
         let d;
-        try { d = await decide(seat, recent); }
+        try { d = await decide(seat, { coach: log.coach, own: log.own, memory: log.memory, lastEnd, recent, model: log.model }); }
         catch (e) { log.stopped = e && e.code === 'rate_limited' ? 'Claude was asked too often just now (rate limit), so it stopped' : e && e.code === 'not_granted' ? 'Claude isn’t allowed to play on this page' : 'Claude couldn’t answer (' + ((e && (e.message || e.code)) || e) + ')'; break; }
         if (log.stopped || ST.menuOpen) break;
-        if (d.off) log.off++;
+        log.off += d.off;
         show('Claude: ' + d.why);
         const at = (T.observe(seat) || {}).t;
-        T.send(seat, d.move);
-        if (tick) { T.changedWhilePaused = false; T.pickup = null; T.resume(); await wait(d.ms); if (!T.over() && !log.stopped) T.pause(); }
-        else await wait(500);
+        if (tick) {
+          T.changedWhilePaused = false; T.pickup = null; T.resume();
+          for (const x of d.plan) { if (log.stopped || T.over()) break; T.send(seat, x.move); await wait(x.ms); }
+          if (!T.over() && !log.stopped) T.pause();
+        } else { T.send(seat, d.plan[0].move); await wait(500); }
         const after = T.over() ? 'round over' : '';
-        const step = { round, at: at != null ? at : Math.round((Date.now() - started) / 100) / 10, move: d.move, why: d.why, after, ms: d.ms, think: d.think };
+        const step = { round, at: at != null ? at : Math.round((Date.now() - started) / 100) / 10, plan: d.plan, why: d.why, after, think: d.think };
         if (d.off) step.asked = d.asked;
-        if (log.steps.length % 8 === 0) step.look = log.lastLook; // now and then, what it saw, for whoever studies the run later
-        log.steps.push(step); recent = recent.concat(step).slice(-4);
+        if (log.steps.length % 6 === 0) step.look = log.lastLook; // now and then, what it saw, for whoever studies the run later
+        log.steps.push(step); recent = recent.concat(step).slice(-3);
       }
     } finally {
       removeEventListener('pointerdown', interrupt, true); removeEventListener('keydown', interrupt, true);
@@ -2617,15 +2747,17 @@ ST.add('autoplay', (ST) => {
     let text = '';
     try { text = await report(log); } catch (e) { text = ''; }
     show('');
-    const line = ST.say('Claude played ' + log.rounds.length + ' round' + (log.rounds.length === 1 ? '' : 's') + (log.rounds.length ? ' (' + log.rounds.join('; ') + ')' : '') + ', ' + log.steps.length + ' moves' + (log.off ? ', ' + log.off + ' of them not legal and swapped' : '') + '.', false, 'table');
+    const moves = log.steps.reduce((a, s) => a + s.plan.length, 0);
+    const line = ST.say('Claude (' + MODELS[log.model].label.toLowerCase() + ') played ' + log.rounds.length + ' round' + (log.rounds.length === 1 ? '' : 's') + (log.rounds.length ? ' (' + log.rounds.join('; ') + ')' : '') + ', ' + moves + ' moves in ' + log.steps.length + ' plans' + (log.off ? ', ' + log.off + ' not allowed and dropped' : '') + '.', false, 'table');
     if (text) ST.say(text, false, 'claude');
     else ST.say('Claude couldn’t write its report this time.', false, 'table');
     keepRun(log, text, line && line.id);
     if (log.stopped !== 'You took over') ST.openMenu && ST.openMenu(); // a player who took over keeps playing: the report waits in the menu (its dot)
   }
 
-  ST.menu.push({ label: 'Watch Claude play', sub: () => 'A fast model plays ' + ROUNDS + ' rounds here, then tells you what it noticed', when: () => sampleOk() && !ST.remote && !run && mine() >= 0, run: () => { ST.close && ST.close(); setTimeout(play, 0); } });
-  ST.watchClaude = play;
+  ST.menu.push({ label: 'Watch Claude play', sub: () => 'Claude plays ' + ROUNDS + ' rounds here, your way, then tells you what it noticed', when: () => sampleOk() && !ST.remote && !run && mine() >= 0,
+    run: () => { ST.holdPause = true; ST.close && ST.close(); setTimeout(setup, 0); } });
+  ST.watchClaude = (opts) => play(opts || {});
 });
 
 ST.start();</script>
