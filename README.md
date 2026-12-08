@@ -18,3 +18,4 @@ Each game made with the system, as a page anyone can open in a browser. Each pag
 - Indy's Mud Day: https://callidusasinus.github.io/fun-games-poc/games/indy/
 - Dream Pong 95 (two players, each on their own phone or computer): https://callidusasinus.github.io/fun-games-poc/games/dream-pong/
 - Mallow Tide (one or two players together: open the pause menu and Invite people, or Pass and play on one keyboard; hold left or right side of the screen to run, flick to jump; arrow keys on a computer): https://callidusasinus.github.io/fun-games-poc/games/mallow-tide/
+- Four Letter Words (Kyle Haas's word game for 2 to 8: against the computer, on one phone passed around, at a table online, or by text over days, each player on their own phone): https://callidusasinus.github.io/fun-games-poc/games/four-letter-words/
