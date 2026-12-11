@@ -14,14 +14,15 @@ Files of Dream Pong 95 (5, 43 KB in all), each written out in full further down 
 - view.js (24 KB, 309 lines): Dream Pong 95's look: a techno-psychedelic 90s PC dreamscape around a plain Pong court. You are always the bottom paddle,
 - menu.js (11 KB, 102 lines): Dream Pong 95's agent-pause menu, forked from canon/menu.js: a Windows 95 dialog box, icon top right. It also holds the sound switch (window
 - scenarios.json (1 KB, 6 lines)
-- cartridge.json (25 bytes, 2 lines)
+- cartridge.json (42 bytes, 2 lines)
 
 To go further:
 - Read: each file follows in full below, after a line "=== <game>/<file> ===", line by line as written.
 - Fork: copy a game's files into a folder of your own. rules.js (the game: meta, setup, legal, step, observe, isOver), view.js (how it looks: mount, render, inputs) and menu.js (its own pause menu) are the entry points; every other file reaches them as pieces['its/path']. Each .js file is the body of a function that receives pieces and returns a value.
-- Play it or change it live: open this page in a browser and read window.smallTable.help. An agent there can list_files, read_file, search_files and propose_change; every change passes the game's checks first.
+- Play it: open this page in a browser and read window.smallTable.help. An agent there can see a seat (observe), list its moves (legal) and move (send); a browser with WebMCP is offered the same as tools.
+- Change it: fork it (above), which keeps your change. An agent in the open page can also try one with propose_change; it passes the game's checks first, but it lives in that page only and is gone on reload.
 
-Built 2026-12-07.
+Built 2026-12-11.
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dream Pong 95</title>
@@ -51,6 +52,10 @@ button,input,select{font:inherit;color:inherit}
 #table.fill #start{inset:0;height:max-content} /* a fill view may have touch controls along its bottom edge: start sits in the middle */
 #loading{position:absolute;inset:0;display:none;place-items:center;background:rgba(6,24,24,.72);text-align:center;padding:20px}
 #loading.on{display:grid}#loading b{font:600 22px Fredoka,sans-serif;display:block}#loading small{opacity:.8}
+#loading-back{display:none;margin:18px auto 0;min-height:46px;padding:0 22px;border:0;border-radius:14px;background:#fff;color:#111;font:700 16px Fredoka,sans-serif;cursor:pointer}
+#loading-row{display:none;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}#loading-row #loading-back{display:block;margin:0}
+#loading-ask{min-height:46px;padding:0 22px;border:2px solid #fff;border-radius:14px;background:transparent;color:#fff;font:700 16px Fredoka,sans-serif;cursor:pointer}#loading-ask[hidden]{display:none}#loading-ask:disabled{opacity:.7;cursor:default}
+#loading.gate .spin{display:none}#loading.gate #loading-row{display:flex}
 #loading.count .spin{display:none}#loading.count b{font-size:88px;line-height:1;animation:cd .65s ease-out} /* the 3, 2, 1 before play goes on after a change */
 @keyframes cd{from{transform:scale(1.5);opacity:.3}to{transform:scale(1);opacity:1}}@media (prefers-reduced-motion:reduce){#loading.count b{animation:none}}
 .spin{width:38px;height:38px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:var(--yel);margin:0 auto 12px;animation:sp 1s linear infinite}
@@ -91,14 +96,15 @@ Files of Dream Pong 95 (5, 43 KB in all), each written out in full further down 
 - view.js (24 KB, 309 lines): Dream Pong 95's look: a techno-psychedelic 90s PC dreamscape around a plain Pong court. You are always the bottom paddle,
 - menu.js (11 KB, 102 lines): Dream Pong 95's agent-pause menu, forked from canon/menu.js: a Windows 95 dialog box, icon top right. It also holds the sound switch (window
 - scenarios.json (1 KB, 6 lines)
-- cartridge.json (25 bytes, 2 lines)
+- cartridge.json (42 bytes, 2 lines)
 
 To go further:
 - Read: each file follows in full below, after a line "=== &lt;game&gt;/&lt;file&gt; ===", line by line as written.
 - Fork: copy a game's files into a folder of your own. rules.js (the game: meta, setup, legal, step, observe, isOver), view.js (how it looks: mount, render, inputs) and menu.js (its own pause menu) are the entry points; every other file reaches them as pieces['its/path']. Each .js file is the body of a function that receives pieces and returns a value.
-- Play it or change it live: open this page in a browser and read window.smallTable.help. An agent there can list_files, read_file, search_files and propose_change; every change passes the game's checks first.
+- Play it: open this page in a browser and read window.smallTable.help. An agent there can see a seat (observe), list its moves (legal) and move (send); a browser with WebMCP is offered the same as tools.
+- Change it: fork it (above), which keeps your change. An agent in the open page can also try one with propose_change; it passes the game's checks first, but it lives in that page only and is gone on reload.
 
-Built 2026-12-07.</pre></article>
+Built 2026-12-11.</pre></article>
 <main id="table">
   <div id="stage"></div>
   <button id="start" hidden>Tap to start</button>
@@ -646,11 +652,12 @@ return {
 </pre>
 <p>=== dream-pong/cartridge.json ===</p>
 <pre class="src" data-game="dream-pong" data-file="cartridge.json">
-{"name":"Dream Pong 95"}
+{"name": "Dream Pong 95", "sound": "own"}
 </pre>
 </section>
-<script>window.GAMES = {"build":"mxdnhu4y","shelf":"dream-pong","url":"","canonMenu":"// The agent-pause menu: the canonical one. Every game keeps its own copy as menu.js and makes it its own:\n// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.\n// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See AGENTS.md, \"The pause menu\".\n// Change LOOK first; most games need nothing else.\nconst LOOK = {\n  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right\n  inset: 12,                  // px from the edges, or [top or bottom, left or right]\n  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'\n  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',\n  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',\n  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',\n};\nconst CSS = `\n.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};\n  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}\n.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}\n.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}\n.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}\n.am-icon.unread .am-dot{display:block}\n.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}\n@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}\n.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}\n.am-back.on{display:grid}\n.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;\n  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}\n.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}\n.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}\n.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}\n.am-go:disabled{opacity:.5;cursor:default}\n.am-log{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto} /* old lines get less room than typing a new ask */\n.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}\n.am-log p.me{margin-left:auto;background:${LOOK.accent}33}.am-log p.table{background:none;color:${LOOK.mute};font-size:14px;padding:2px 4px}\n.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}\n.am-ask{display:flex;gap:8px;align-items:flex-end}.am-ask textarea{flex:1;box-sizing:border-box;border:2px solid ${LOOK.line};border-radius:14px;padding:10px 12px;height:46px;max-height:68px;resize:none;overflow-y:auto;font:16px/22px ${LOOK.font};background:transparent;color:inherit} /* one line, two when the ask is long */\n.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}\n.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}`;\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nlet api, root, icon, back, isOpen = false, offs = [];\nfunction place(el) {\n  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);\n  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';\n  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';\n}\nconst working = () => !!(api.chat.working && api.chat.working()); // Claude is busy with an ask: the icon shows it\nfunction open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); const i = back.querySelector('.am-ask textarea'); if (i && matchMedia('(any-hover: hover)').matches) i.focus(); }\nfunction close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }\nfunction draw() {\n  // Redrawing must not lose what the player is typing.\n  const was = back.querySelector('.am-ask textarea'), typed = was ? was.value : '', focused = was && document.activeElement === was;\n  const g = api.game(), who = api.chat.who(), lines = api.chat.lines().slice(-30), items = api.items();\n  back.querySelector('.am-card').innerHTML =\n    '\u003cdiv>\u003ch2>' + esc(g.name) + '\u003c/h2>\u003cp class=\"am-sub\">' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '\u003c/p>\u003c/div>' +\n    '\u003cbutton class=\"am-go\" data-act=\"resume\">' + (api.guest ? 'Back to the table' : 'Resume') + '\u003c/button>' +\n    (who ? '\u003cdiv>\u003ch3>Talk to ' + esc(who.name) + '\u003c/h3>\u003cp class=\"am-sub\">' + esc(who.line || '') + '\u003c/p>\u003c/div>' +\n      '\u003cdiv class=\"am-log\" aria-live=\"polite\">' + lines.map((l) => '\u003cp class=\"' + l.from + '\">' + (l.options ? '\u003cb>' + esc(l.text) + '\u003c/b>\u003cspan class=\"am-opts\">' +\n        l.options.map((o, i) => '\u003cbutton class=\"am-go\" data-pick=\"' + l.id + ':' + i + '\">' + esc(o) + '\u003c/button>').join('') + '\u003c/span>' : esc(l.text)) + '\u003c/p>').join('') + '\u003c/div>' +\n      '\u003cform class=\"am-ask\">\u003ctextarea rows=\"1\" placeholder=\"' + esc(who.placeholder || 'Ask for any change') + '\"' + (api.chat.busy() ? ' disabled' : '') + '>\u003c/textarea>\u003cbutton class=\"am-go\"' + (api.chat.busy() ? ' disabled' : '') + '>Ask\u003c/button>\u003c/form>'\n      : '') + // No one to talk to (a plain page): no chat box and no notes from the table.\n    (items.length ? '\u003cdiv class=\"am-items\">' + items.map((m, i) => '\u003cbutton data-item=\"' + i + '\">' + esc(m.label) + (m.sub ? '\u003csmall>' + esc(m.sub) + '\u003c/small>' : '') + '\u003c/button>').join('') + '\u003c/div>' : '');\n  const log = back.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;\n  const now = back.querySelector('.am-ask textarea'); if (now && typed) { now.value = typed; fit(now); } if (now && focused) now.focus();\n}\n// The ask box grows from one line to two as the ask gets longer (it scrolls past that).\nfunction fit(t) { t.style.height = '46px'; t.style.height = Math.min(68, t.scrollHeight + 4) + 'px';\n}\nreturn {\n  mount(el, a) {\n    api = a; root = el;\n    root.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cbutton class=\"am-icon\" aria-label=\"Pause menu\">' +\n      (LOOK.icon === 'pause' ? '\u003cspan class=\"am-bars\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>' : esc(LOOK.icon)) + '\u003cspan class=\"am-dot\">\u003c/span>\u003c/button>\u003cdiv class=\"am-back\" role=\"dialog\" aria-label=\"Pause menu\">\u003cdiv class=\"am-card\">\u003c/div>\u003c/div>';\n    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);\n    icon.addEventListener('click', open);\n    back.addEventListener('click', (e) => {\n      if (e.target === back) return close();\n      const b = e.target.closest('button'); if (!b) return;\n      if (b.dataset.act === 'resume') close();\n      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }\n      else if (b.dataset.pick) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); }\n    });\n    back.addEventListener('submit', (e) => { e.preventDefault(); const i = back.querySelector('.am-ask textarea'), t = i.value.trim(); if (t) { i.value = ''; fit(i); api.chat.send(t); } });\n    back.addEventListener('input', (e) => { if (e.target.matches('.am-ask textarea')) fit(e.target); });\n    // With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter is a new line and Ask sends.\n    back.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.am-ask textarea') && matchMedia('(any-hover: hover)').matches) { e.preventDefault(); e.target.form.requestSubmit(); } });\n    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };\n    addEventListener('keydown', keys); offs.push(() => removeEventListener('keydown', keys));\n    offs.push(api.on('line', (l) => { if (l.options) open(); if (isOpen) draw(); else if (l.from !== 'me' && api.chat.who()) icon.classList.add('unread'); }));\n    offs.push(api.on('update', () => { if (isOpen) draw(); icon.classList.toggle('working', working()); icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'); }));\n    offs.push(api.on('close', close));\n    icon.setAttribute('aria-label', api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu');\n  },\n  // The system asks before it swaps this menu for a new version, or before the game changes.\n  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },\n  open, close, isOpen: () => isOpen,\n};\n","games":[{"id":"dream-pong","name":"Dream Pong 95","parent":null,"version":{"n":4,"note":"The computer opponent is a bit sharper: it reacts sooner and misjudges fast balls less, so rallies and games run longer","at":1796659591321,"scope":"rules"},"pieces":{},"fileList":["rules.js","view.js","menu.js","scenarios.json","cartridge.json"]}]};
+<script>window.GAMES = {"build":"mxjfp1zm","shelf":"dream-pong","url":"","links":"","canonMenu":"// The agent-pause menu: the canonical one. Every game keeps its own copy as menu.js and makes it its own:\n// where the icon sits, how it looks, extra things the game wants in it. The system never draws this menu for a game.\n// What the system hands over (api): pause(), resume(), game(), status(), guest, items(), chat, on(event, fn). See AGENTS.md, \"The pause menu\".\n// The talking-to-Claude part (the lines, the ask box, sending) is the shared piece pieces/menu-chat.js; everything else is here.\n// Change LOOK first; most games need nothing else.\nconst LOOK = {\n  corner: 'top-right',        // where the icon sits: top-left, top-right, bottom-left, bottom-right\n  inset: 12,                  // px from the edges, or [top or bottom, left or right]\n  icon: 'pause',              // 'pause' (two bars) or any short text, like '?' or 'MENU'\n  iconBg: 'rgba(0,0,0,.35)', iconInk: '#fff', iconRadius: '50%',\n  bg: '#f6efe2', ink: '#1d2423', mute: '#5d625f', line: '#d9cfbd', accent: '#f5c242', accentInk: '#2a1e00',\n  font: 'Nunito, system-ui, sans-serif', titleFont: 'Fredoka, Nunito, sans-serif', radius: '18px',\n};\nconst CSS = `\n.am-icon{position:fixed;z-index:4;width:44px;height:44px;border:0;border-radius:${LOOK.iconRadius};background:${LOOK.iconBg};color:${LOOK.iconInk};\n  display:grid;place-items:center;cursor:pointer;padding:0;font:700 15px ${LOOK.font};pointer-events:auto;-webkit-tap-highlight-color:transparent}\n.am-icon:hover{filter:brightness(1.2)}.am-icon:focus-visible{outline:3px solid ${LOOK.accent};outline-offset:2px}\n.am-bars{display:flex;gap:4px}.am-bars i{display:block;width:5px;height:16px;border-radius:2px;background:currentColor}\n.am-dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:${LOOK.accent};box-shadow:0 0 0 2px ${LOOK.iconBg};display:none}\n.am-icon.unread .am-dot{display:block}\n.am-icon.working::after{content:'';position:absolute;inset:-5px;border-radius:${LOOK.iconRadius};border:3px solid ${LOOK.accent};border-right-color:transparent;border-left-color:transparent;animation:am-spin 1.1s linear infinite;pointer-events:none}\n@keyframes am-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.am-icon.working::after{animation:none;border-right-color:${LOOK.accent}}}\n.am-back{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;pointer-events:auto}\n.am-back.on{display:grid}\n.am-card{width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;background:${LOOK.bg};color:${LOOK.ink};border-radius:${LOOK.radius};padding:18px;\n  font:16px/1.4 ${LOOK.font};box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}\n.am-card h2{font:600 24px/1.1 ${LOOK.titleFont};margin:0}.am-card h3{font:600 16px/1.1 ${LOOK.titleFont};margin:4px 0 0}\n.am-sub{color:${LOOK.mute};font-size:14px;margin:2px 0 0}\n.am-go{border:0;border-radius:14px;background:${LOOK.accent};color:${LOOK.accentInk};font:700 16px ${LOOK.font};min-height:46px;padding:0 18px;cursor:pointer}\n.am-go:disabled{opacity:.5;cursor:default}\n.am-items button{display:block;width:100%;text-align:left;border:0;border-top:1px solid ${LOOK.line};background:none;color:inherit;padding:12px 4px;min-height:48px;cursor:pointer;font:700 16px ${LOOK.font}}\n.am-items small{display:block;font-weight:400;color:${LOOK.mute};font-size:14px}` + pieces['menu-chat'].css(LOOK);\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nlet api, chat, root, icon, back, isOpen = false, offs = [];\nfunction place(el) {\n  const [v, h] = LOOK.corner.split('-'), [iv, ih] = [].concat(LOOK.inset, LOOK.inset);\n  el.style[v] = 'calc(' + iv + 'px + env(safe-area-inset-' + v + ', 0px))';\n  el.style[h] = 'calc(' + ih + 'px + env(safe-area-inset-' + h + ', 0px))';\n}\nfunction open() { if (isOpen) return; isOpen = true; api.pause(); icon.classList.remove('unread'); back.classList.add('on'); draw(); chat.focus(); }\nfunction close() { if (!isOpen) return; isOpen = false; back.classList.remove('on'); api.resume(); icon.focus(); }\nfunction draw() {\n  const g = api.game(), items = api.items();\n  chat.keep(() => { // redrawing must not lose what the player is typing\n    back.querySelector('.am-card').innerHTML =\n      '\u003cdiv>\u003ch2>' + esc(g.name) + '\u003c/h2>\u003cp class=\"am-sub\">' + esc(api.guest ? 'You are a guest: the table keeps going for everyone else.' : 'Paused. ' + (api.status() || '') + (chat.working() ? ' Claude is working on your ask: you can resume and keep playing.' : '')) + '\u003c/p>\u003c/div>' +\n      '\u003cbutton class=\"am-go\" data-act=\"resume\">' + (api.guest ? 'Back to the table' : 'Resume') + '\u003c/button>' +\n      chat.html() + // nothing on a page with no one to talk to\n      (items.length ? '\u003cdiv class=\"am-items\">' + items.map((m, i) => '\u003cbutton data-item=\"' + i + '\">' + esc(m.label) + (m.sub ? '\u003csmall>' + esc(m.sub) + '\u003c/small>' : '') + '\u003c/button>').join('') + '\u003c/div>' : '');\n  });\n}\nreturn {\n  mount(el, a) {\n    api = a; root = el;\n    root.innerHTML = '\u003cstyle>' + CSS + '\u003c/style>\u003cbutton class=\"am-icon\" aria-label=\"Pause menu\">' +\n      (LOOK.icon === 'pause' ? '\u003cspan class=\"am-bars\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>' : esc(LOOK.icon)) + '\u003cspan class=\"am-dot\">\u003c/span>\u003c/button>\u003cdiv class=\"am-back\" role=\"dialog\" aria-label=\"Pause menu\">\u003cdiv class=\"am-card\">\u003c/div>\u003c/div>';\n    icon = root.querySelector('.am-icon'); back = root.querySelector('.am-back'); place(icon);\n    chat = pieces['menu-chat'](api, back); offs.push(chat.wire());\n    icon.addEventListener('click', open);\n    back.addEventListener('click', (e) => {\n      if (e.target === back) return close();\n      const b = e.target.closest('button'); if (!b) return;\n      if (b.dataset.act === 'resume') close();\n      else if (b.dataset.item != null) { const it = api.items()[+b.dataset.item]; if (it) it.run(); }\n    });\n    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); isOpen ? close() : open(); } };\n    addEventListener('keydown', keys); offs.push(() => removeEventListener('keydown', keys));\n    offs.push(api.on('line', (l) => { if (chat.opens(l)) open(); if (isOpen) draw(); else if (chat.marks(l)) icon.classList.add('unread'); }));\n    offs.push(api.on('update', () => { if (isOpen) draw(); icon.classList.toggle('working', chat.working()); icon.setAttribute('aria-label', chat.label()); }));\n    offs.push(api.on('close', close));\n    icon.setAttribute('aria-label', chat.label());\n  },\n  // The system asks before it swaps this menu for a new version, or before the game changes.\n  unmount() { for (const f of offs) try { f(); } catch (e) {} offs = []; if (isOpen) { isOpen = false; api.resume(); } },\n  open, close, isOpen: () => isOpen,\n};\n","canonPieces":{"menu-chat":"// Piece: the chat workings of a pause menu, shared so every menu doesn't carry its own copy. A game's menu.js keeps what makes it\n// its own (LOOK, where the icon sits, the card, Resume, the items, extras) and hands the talking-to-Claude part to this:\n//   const Chat = pieces['menu-chat'];              // list \"menu-chat\" under \"pieces\" in cartridge.json\n//   Chat.css(LOOK)                                 // styles for the chat: add to the menu's own CSS (uses LOOK.font, line, mute, accent)\n//   chat = Chat(api, el)                           // in mount: el is the element the menu's card lives in\n//   chat.html()                                    // the chat block for the card; '' when nobody can chat (a plain page shows no box)\n//   chat.keep(() => { card.innerHTML = ... })      // redraw the card without losing what is being typed\n//   chat.wire()                                    // once, after mount: sending, option buttons, Enter. Returns a function that undoes it\n//   chat.focus(), chat.working(), chat.label(), chat.marks(line), chat.opens(line)\n// Buttons use the menu's own .am-go class. Change this file only in ways the menus already using it survive.\nconst esc = (s) => String(s).replace(/[&\u003c>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nconst keyboard = () => typeof matchMedia === 'function' && matchMedia('(any-hover: hover)').matches;\n// The ask box grows from one line to two as the ask gets longer (it scrolls past that).\nconst fit = (t) => { t.style.height = '46px'; t.style.height = Math.min(68, t.scrollHeight + 4) + 'px'; };\nfunction Chat(api, el) {\n  const box = () => el.querySelector('.am-ask textarea');\n  const working = () => !!(api.chat.working && api.chat.working()); // Claude is busy with an ask: the icon can show it\n  return {\n    working,\n    html() {\n      const who = api.chat.who(); if (!who) return ''; // no one to talk to: no chat box and no notes from the table\n      const lines = api.chat.lines().slice(-30), busy = api.chat.busy();\n      return '\u003cdiv>\u003ch3>Talk to ' + esc(who.name) + '\u003c/h3>\u003cp class=\"am-sub\">' + esc(who.line || '') + '\u003c/p>\u003c/div>' +\n        '\u003cdiv class=\"am-log\" aria-live=\"polite\">' + lines.map((l) => '\u003cp class=\"' + l.from + '\">' + (l.options ? '\u003cb>' + esc(l.text) + '\u003c/b>\u003cspan class=\"am-opts\">' +\n          l.options.map((o, i) => '\u003cbutton class=\"am-go\" data-pick=\"' + l.id + ':' + i + '\">' + esc(o) + '\u003c/button>').join('') + '\u003c/span>' : esc(l.text)) + '\u003c/p>').join('') + '\u003c/div>' +\n        '\u003cform class=\"am-ask\">\u003ctextarea rows=\"1\" placeholder=\"' + esc(who.placeholder || 'Ask for any change') + '\"' + (busy ? ' disabled' : '') + '>\u003c/textarea>\u003cbutton class=\"am-go\"' + (busy ? ' disabled' : '') + '>Ask\u003c/button>\u003c/form>';\n    },\n    keep(draw) {\n      const was = box(), typed = was ? was.value : '', focused = was && document.activeElement === was;\n      draw();\n      const log = el.querySelector('.am-log'); if (log) log.scrollTop = log.scrollHeight;\n      const now = box(); if (now && typed) { now.value = typed; fit(now); } if (now && focused) now.focus();\n    },\n    wire() {\n      const click = (e) => { const b = e.target.closest && e.target.closest('button[data-pick]'); if (b) { const [id, i] = b.dataset.pick.split(':'); api.chat.answer(id, +i); } };\n      const submit = (e) => { if (!e.target.matches('.am-ask')) return; e.preventDefault(); const i = box(), t = i.value.trim(); if (t) { i.value = ''; fit(i); api.chat.send(t); } };\n      const input = (e) => { if (e.target.matches('.am-ask textarea')) fit(e.target); };\n      // With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter is a new line and Ask sends.\n      const keydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.am-ask textarea') && keyboard()) { e.preventDefault(); e.target.form.requestSubmit(); } };\n      const on = { click, submit, input, keydown };\n      for (const k in on) el.addEventListener(k, on[k]);\n      return () => { for (const k in on) el.removeEventListener(k, on[k]); };\n    },\n    focus() { const i = box(); if (i && keyboard()) i.focus(); },                    // with a keyboard, the cursor starts in the ask box\n    label: () => (api.chat.who() ? 'Pause and talk to ' + api.chat.who().name : 'Pause menu'), // what the icon says to a screen reader\n    marks: (l) => l.from !== 'me' && !!api.chat.who(),                               // a new line the player hasn't seen: mark the icon\n    opens: (l) => !!l.options,                                                       // Claude asked a question: open the menu\n  };\n}\nChat.css = (L) => `\n.am-log{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto} /* old lines get less room than typing a new ask */\n.am-log p{margin:0;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06);width:fit-content;max-width:100%;overflow-wrap:anywhere}\n.am-log p.me{margin-left:auto;background:${L.accent}33}.am-log p.table{background:none;color:${L.mute};font-size:14px;padding:2px 4px}\n.am-log b{display:block}.am-opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.am-opts .am-go{min-height:40px;font-size:15px}\n.am-ask{display:flex;gap:8px;align-items:flex-end}.am-ask textarea{flex:1;box-sizing:border-box;border:2px solid ${L.line};border-radius:14px;padding:10px 12px;height:46px;max-height:68px;resize:none;overflow-y:auto;font:16px/22px ${L.font};background:transparent;color:inherit} /* one line, two when the ask is long */`;\nreturn Chat;\n"},"pieces":{},"games":[{"id":"dream-pong","name":"Dream Pong 95","parent":null,"version":{"n":4,"note":"The computer opponent is a bit sharper: it reacts sooner and misjudges fast balls less, so rallies and games run longer","at":1796659591321,"scope":"rules"},"pieces":[],"fileList":["rules.js","view.js","menu.js","scenarios.json","cartridge.json"]}]};
 // The games' files are the plain-text blocks above (readable without running anything); the page reads them from there.
+for (const g of GAMES.games) if (Array.isArray(g.pieces)) g.pieces = Object.fromEntries(g.pieces.map((n) => [n, GAMES.pieces[n]])); // shared pieces are written once (bake)
 for (const g of GAMES.games) { g.files = {}; for (const p of document.querySelectorAll('#game-files pre.src')) if (p.dataset.game === g.id) g.files[p.dataset.file] = p.textContent; }</script>
 <script src="trystero.js"></script>
 <script>// Browser build only: the same room calls the shell uses inside claude.ai, over direct WebRTC
@@ -692,20 +699,26 @@ window.P2PRoom = {
   },
 };
 
-// A room over a plain WebSocket relay (tools/relay.cjs): the same calls as the other rooms.
-// Used for local tests and for agents joining a table. Switched on by ?relay=ws://host:port.
+// A room over a plain WebSocket relay: the same calls as the other rooms.
+// Our own room service (services/tables on Cloudflare) tells its pages window.ST_RELAY; ?relay=ws://host:port works too (tests, agents).
+// A dropped connection (a phone switching networks) reconnects on its own, as the same peer at the same table.
 window.RelayRoom = {
   join(url, name) {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(url), subs = {}, me = 'r' + Math.random().toString(36).slice(2, 8);
-      ws.onerror = () => reject(new Error('relay unreachable'));
-      ws.onopen = () => { ws.send(JSON.stringify({ join: name, peer: me })); resolve(api); };
-      ws.onmessage = (e) => { const m = JSON.parse(e.data); (subs[m.topic] || []).forEach((f) => f({ topic: m.topic, data: m.data, peer: m.peer, isMe: false })); };
-      const api = {
-        name, emit: async (topic, data) => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic, data })); },
-        on: (topic, fn) => { (subs[topic] ||= []).push(fn); return () => {}; },
-        presence: async () => {}, peers: () => [], onPeers: () => () => {}, leave: async () => ws.close(),
+      const subs = {}, me = 'r' + Math.random().toString(36).slice(2, 8); let ws, opened = false, left = false, tries = 0;
+      const connect = () => {
+        ws = new WebSocket(url);
+        ws.onopen = () => { tries = 0; ws.send(JSON.stringify({ join: name, peer: me })); if (!opened) { opened = true; resolve(api); } };
+        ws.onerror = () => { if (!opened) reject(new Error('room unreachable')); };
+        ws.onclose = () => { if (left || !opened || tries > 20) return; tries++; setTimeout(connect, Math.min(5000, 300 * tries)); };
+        ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } (subs[m.topic] || []).forEach((f) => f({ topic: m.topic, data: m.data, peer: m.peer, isMe: false, sameTab: false })); };
       };
+      const api = {
+        name, emit: async (topic, data) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic, data })); },
+        on: (topic, fn) => { (subs[topic] ||= []).push(fn); return () => { subs[topic] = subs[topic].filter((f) => f !== fn); }; },
+        presence: async () => {}, peers: () => [], onPeers: () => () => {}, leave: async () => { left = true; if (ws) ws.close(); },
+      };
+      connect();
     });
   },
 };
@@ -787,12 +800,14 @@ const Core = (() => {
     T.observe = (seat) => T.rules.observe(T.state, seat);
     T.legal = (seat) => (T.state ? T.rules.legal(T.state, seat) : []);
     T.over = () => T.rules.isOver(T.state);
+    // A move is allowed when legal() lists it, or when the game says so itself for moves too many to list (a typed word): rules.allows(state, seat, move).
+    T.allowed = (seat, input) => T.legal(seat).some((l) => same(l, input)) || !!(T.state && T.rules.allows && T.rules.allows(T.state, seat, input));
     // Inputs. A remote seat's inputs are turned away unless legal (paid lazily: only once hosted).
     T.send = (seat, input, from) => {
       if (T.over()) return false;
       if (T.loading) { if (T.rules.meta.clock !== 'tick') return false; T.queue.push({ seat, input }); return true; } // held for the first tick after
 
-      if (T.hosted && from === 'remote' && !T.legal(seat).some((l) => same(l, input))) return false;
+      if (T.hosted && from === 'remote' && !T.allowed(seat, input)) return false;
       if (T.rules.meta.clock === 'turn') { step([{ seat, input }]); return true; }
       // A move never unpauses a tick game: only the player's own start does (tap, key, closing the menu: ST.input(null), T.resume).
       // While paused, only each seat's latest move waits for the first tick.
@@ -854,7 +869,11 @@ const Core = (() => {
       return { ok: res.ok, scope: res.scope, touched: res.touched, steps: res.steps, ms: res.ms };
     };
     T.snapshot = () => ({ game: T.game.id, rules: fp(T.game.files['rules.js']), seed: T.seed, tick: T.tick, state: T.state, log: T.log, seats: T.seats, at: Date.now() });
-    T.restore = (s) => { T.seed = s.seed; T.tick = s.tick; T.state = s.state; T.log = s.log || []; T.seats = s.seats; T.paused = T.rules.meta.clock === 'tick'; emit('change'); };
+    // The saved seats are fitted to the game as it is now: a game that has since gained a seat gets it (the computer's, as in a fresh game).
+    T.restore = (s) => { T.seed = s.seed; T.tick = s.tick; T.state = s.state; T.log = s.log || [];
+      const max = T.rules.meta.seats.max, names = T.rules.meta.seatNames || []; T.seats = (s.seats || []).slice(0, max);
+      while (T.seats.length < max) T.seats.push({ name: names[T.seats.length] || 'Seat ' + (T.seats.length + 1), kind: 'bot' });
+      T.paused = T.rules.meta.clock === 'tick'; emit('change'); };
     return T;
   }
 
@@ -925,10 +944,11 @@ const Gate = (() => {
   // Sampled moments for the view check: start, mid-game, game over, and where each scenario ends
   // (so a moment random play can't reach, like a fish on the line, still gets drawn and its buttons count as reachable),
   // and the moment the player is in, when there is one.
-  function samples(rules, seats, list, live) {
+  function samples(rules, seats, list, live, landing) {
     const out = [], legalSeen = [];
     const add = (s, label) => { for (let k = 0; k < seats; k++) out.push({ label, seat: k, obs: rules.observe(s, k), over: rules.isOver(s) }); };
     if (live) add(live, 'the moment in play'); // the player's own moment is drawn first
+    if (landing && live) return { out, legalSeen }; // landing a published build: only the moment in play is drawn
     const start = rules.setup(3, seats); add(start, 'start');
     let mid = null, over = null;
     play(rules, start, seats, 1500, 21, (s, b, i) => {
@@ -945,7 +965,9 @@ const Gate = (() => {
     [/\bfetch\b|XMLHttpRequest|WebSocket/, 'network'], [/\b(window|document|localStorage|globalThis)\b/, 'page access']]
     .filter(([re]) => re.test(src.replace(/\/\/.*$/gm, ''))).map(([, n]) => n);
 
-  function check({ game, scope, files, live, seats, hosted, pieces }) {
+  // landing: a published build (already checked in full before it was published) arriving on the page Kyle has open; only
+  // what touches his moment is checked again, so a big game (Freeciv) doesn't freeze the page with random play.
+  function check({ game, scope, files, live, seats, hosted, pieces, landing }) {
     const t0 = Date.now(), steps = [];
     const run = (name, fn, skip) => {
       if (skip) { steps.push({ name, skipped: skip }); return true; }
@@ -1002,15 +1024,16 @@ const Gate = (() => {
         return migrated === live ? 'kept as is' : 'migrated';
       }) &&
       run('1,000 random legal moves', () => {
+        if (landing) return 'checked before it was published';
         let g = play(rules, rules.setup(7, seats), seats, 600, 11, (s, b, i) => { const bad = rules.invariants(s); if (bad.length) throw new Error(bad[0] + ' (after ' + (i + 1) + ' random moves)'); });
         if (migrated) g += play(rules, migrated, seats, 400, 13, (s) => { const bad = rules.invariants(s); if (bad.length) throw new Error(bad[0] + ' (from the live game)'); });
         return g + ' games finished';
       }) &&
       run('Scenarios', () => { const list = all['scenarios.json'] ? JSON.parse(all['scenarios.json']) : []; return list.length ? scenarios(rules, list, seats) : 'none yet'; }) &&
       run('Views draw every seat', () => {
-        const { out, legalSeen } = samples(rules, seats, all['scenarios.json'] ? JSON.parse(all['scenarios.json']) : [], migrated);
+        const { out, legalSeen } = samples(rules, seats, all['scenarios.json'] ? JSON.parse(all['scenarios.json']) : [], migrated, landing);
         const view = C.compileView(all['view.js'], allPieces);
-        const bad = view.inputs.filter((i) => !legalSeen.some((l) => C.same(l, i)));
+        const bad = landing && migrated ? [] : view.inputs.filter((i) => !legalSeen.some((l) => C.same(l, i)));
         if (bad.length) throw new Error('the view sends ' + JSON.stringify(bad[0]) + ', which is never a legal move (a dead button)');
         if (!drawer) return 'no drawing here; contract and inputs checked';
         drawer(all['view.js'], allPieces, out.map((x) => ({ obs: x.obs, info: { seat: x.seat, canAct: !x.over, isHost: true, over: x.over, names: [] }, label: x.label })));
@@ -1024,6 +1047,7 @@ const Gate = (() => {
         return menuTry(src, allPieces);
       }) &&
       run('Plays with every ability answering no', () => {
+        if (landing) return 'checked before it was published';
         const t = C.table({}); t.load({ ...game, files: all }); const r = C.mulberry(9);
         for (let i = 0; i < 200; i++) { if (t.over()) t.newGame(); const b = randomBatch(t.rules, t.state, t.seats.length, r) || []; t.advance(b); }
         return 'no drawing, storage, Claude or hosting needed';
@@ -1074,9 +1098,12 @@ const ST = (() => {
     ST.set({ input, agent: true });
     const use = (n) => (window.claude && claude.use ? claude.use(n).catch(() => null) : Promise.resolve(null));
     const rooms = [];
-    if (window.P2PRoom) rooms.push({ id: 'd', label: 'Plain link', line: 'Anyone with the link can join from any browser, no account needed.', accounts: false, cap: null, open: (n) => P2PRoom.join(n) });
-    const relay = new URLSearchParams(location.search).get('relay');
-    if (relay && window.RelayRoom) rooms.push({ id: 'r', label: 'Relay', line: 'Through the relay at ' + relay + '. For testing, and for agents joining.', accounts: false, cap: null, open: (n) => RelayRoom.join(relay, n) });
+    if (window.P2PRoom && !window.ST_RELAY) rooms.push({ id: 'd', label: 'Plain link', line: 'Anyone with the link can join from any browser, no account needed.', accounts: false, cap: null, open: (n) => P2PRoom.join(n) });
+    // A page served by our own room service (services/tables, on Cloudflare) is told its room in window.ST_RELAY, and uses only that.
+    const relay = new URLSearchParams(location.search).get('relay') || window.ST_RELAY;
+    if (relay && window.RelayRoom) rooms.push(window.ST_RELAY && relay === window.ST_RELAY
+      ? { id: 'r', label: 'This link', line: 'Anyone with the link joins from any browser, no account needed.', accounts: false, cap: null, open: (n) => RelayRoom.join(relay, n) }
+      : { id: 'r', label: 'Relay', line: 'Through the relay at ' + relay + '. For testing, and for agents joining.', accounts: false, cap: null, open: (n) => RelayRoom.join(relay, n) });
     if (rooms.length) ST.set({ rooms: rooms.slice() });
     const [sample, room, db] = await Promise.all([use('sample'), use('room'), use('db')]);
     ST.cap = { sample, room, db };
@@ -1102,10 +1129,58 @@ ST.add('draw-web', (ST) => {
     // A view may own things the page can't see (a frame loop, page-wide keys, a WebGL context): let it let go first.
     if (view && view.unmount) try { view.unmount(); } catch (e) { console.error('unmount', e); }
     // api.send(move, idx): idx says which of this screen's players moved (pass and play); most views leave it out.
-    try { view = Core.compileView(src, T.pieces); $('#table').classList.toggle('fill', !!view.fill); view.mount($('#stage'), { send: (input, idx) => ST.input(input, idx || 0), newGame }); }
+    // api.items(): the table's own items, as the pause menu lists them, for a game that offers one on its own screens (a lobby's "Invite people").
+    // api.mail: play by text (mail.js), on pages that can; the view reads info.mail for what to show.
+    try { view = Core.compileView(src, T.pieces); $('#table').classList.toggle('fill', !!view.fill); view.mount($('#stage'), { send: (input, idx) => ST.input(input, idx || 0), newGame, items: () => (ST.menuApi ? ST.menuApi.items() : []), gate: (g) => ST.gate(g), asked: (id) => ST.asked(id), get mail() { return ST.mail; } }); }
     catch (e) { view = null; $('#table').classList.remove('fill'); $('#stage').textContent = 'This view could not be drawn: ' + e.message; }
     ST.redraw();
   };
+  // A replica's gate (RFC-3): a move the original offers whose part is not ported yet. The view offers it marked "on its way";
+  // api.gate({id, what, where}) stops the game behind a card before anything changes. The card ASKS (Kyle, 2026-12-11):
+  // "Ask Claude to port it" sends one note to the thread, "Back to the game" (or Escape) only closes it. Nothing moved, so
+  // play goes on as it was; the slice lands later as a republished page, which brings the game back as it was.
+  // Once asked, a gate stays asked on this device until its part lands (ST.asked(id); views and menus read it through
+  // api.asked(id) and mark the part "asked" wherever it shows): the card then says so and sends nothing twice. The card says
+  // "asked" only once the note has left; if it could not leave, it says why and keeps the button. The note names the game,
+  // the gate, where it sits in the original, the fit in use and the moment in play (or, when the moment is too big to ride,
+  // where the thread reads it: the page's store).
+  const askedAll = () => { try { return JSON.parse(localStorage.getItem('st.asked') || '{}'); } catch (e) { return {}; } };
+  ST.asked = (id, game) => { const a = askedAll()[game || (T.game && T.game.id)]; return !!(a && a[id]); };
+  const markAsked = (id) => { const a = askedAll(), k = T.game.id; (a[k] = a[k] || {})[id] = Date.now(); try { localStorage.setItem('st.asked', JSON.stringify(a)); } catch (e) {} };
+  const fitNow = () => { let f = null; try { f = localStorage.getItem('st.look'); } catch (e) {} return f || (document.documentElement.dataset.look === 'eink' ? 'eink (picked by the screen)' : 'the default'); };
+  ST.gate = (g) => {
+    if (ST.remote || T.loading || ST.menuOpen || !g) return false;
+    const can = !!(ST.chatWho && ST.chatWho()), already = ST.asked(g.id);
+    T.setLoading(g.what + " isn't here yet.");
+    $('#loading-sub').textContent = (already ? 'Asked already: Claude Code has it, and it lands here when it is ready. ' : '') + 'Nothing moved: your game is exactly as it was.' + (can || already ? '' : ' Nobody to ask from this page.');
+    $('#loading').classList.add('gate'); ST.gateOpen = true;
+    let row = $('#loading-row');
+    if (!row) {
+      row = document.createElement('div'); row.id = 'loading-row';
+      const mk = (id, text, fn) => { const x = document.createElement('button'); x.id = id; x.type = 'button'; x.textContent = text; x.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); row.appendChild(x); return x; };
+      mk('loading-ask', 'Ask Claude to port it', () => ST.gateAsk());
+      mk('loading-back', 'Back to the game', () => ST.gateClose());
+      $('#loading-sub').after(row);
+    }
+    ST.gateWhich = g;
+    const ask = $('#loading-ask'); ask.hidden = !can || already; ask.disabled = false; ask.textContent = 'Ask Claude to port it';
+    const back = $('#loading-back'); (can && !already ? ask : back).focus && (can && !already ? ask : back).focus();
+    return true;
+  };
+  ST.gateAsk = async () => {
+    const g = ST.gateWhich; if (!ST.gateOpen || !g || ST.asked(g.id)) return;
+    const ask = $('#loading-ask'); ask.disabled = true; ask.textContent = 'Sending…';
+    const r = await ST.chatSend('On its way, taken in play: ' + g.what + ' (gate "' + g.id + '"; in the original: ' + g.where + '; fit in use: ' + fitNow() + '). Please port that slice next.');
+    if (r && r.ok) {
+      markAsked(g.id); ST.gateWhich = null; ask.textContent = 'Asked';
+      if (ST.gateOpen) $('#loading-sub').textContent = 'Claude Code was asked; it lands here when it is ready. Nothing moved: your game is exactly as it was.';
+      const back = $('#loading-back'); back.focus && back.focus(); ST.redraw();
+    } else {
+      ask.disabled = false; ask.textContent = 'Ask Claude to port it';
+      if (ST.gateOpen) $('#loading-sub').textContent = 'Not sent' + (r && r.why ? ': ' + r.why : '') + '. Nothing moved: your game is exactly as it was.';
+    }
+  };
+  ST.gateClose = () => { if (!ST.gateOpen) return; ST.gateOpen = false; $('#loading').classList.remove('gate'); if (T.loading) T.setLoading(null); };
   // A view may start the next round itself (say, any button after game over). Not on a guest's screen, not under the menu.
   const newGame = () => { if (ST.remote || ST.menuOpen || T.loading) return false; T.newGame(); if (T.rules.meta.clock === 'tick') T.resume(); return true; };
   ST.input = (input, idx) => {
@@ -1124,12 +1199,12 @@ ST.add('draw-web', (ST) => {
       const seat = ST.viewSeat ? ST.viewSeat() : 0, over = T.over();
       obs = T.observe(seat);
       info = { seat, canAct: !over && !T.loading && T.legal(seat).length > 0, isHost: true, over, names: T.seats.map((s) => s.name), here: T.seats.map((s, i) => (s.kind === 'local' ? i : -1)).filter((i) => i >= 0) };
-      status = over ? over.text : T.rules.meta.clock === 'tick' ? (T.paused ? 'Paused' : 'Playing') : turnText();
+      status = over ? over.text : T.rules.meta.clock === 'tick' ? (T.paused && !ST.autoplay ? 'Paused' : 'Playing') : turnText(); // Claude playing (autoplay.js) pauses between its moves: still "Playing" to the watcher
     }
-    $('#start').hidden = !(!ST.remote && !ST.menuOpen && T.rules && T.rules.meta.clock === 'tick' && T.paused && !T.over() && !T.loading);
+    $('#start').hidden = !(!ST.remote && !ST.menuOpen && !ST.autoplay && T.rules && T.rules.meta.clock === 'tick' && T.paused && !T.over() && !T.loading);
     $('#start').textContent = T.changedWhilePaused ? T.pickup || 'Tap to go on (3, 2, 1)' : 'Tap to start'; // after a change, a reload or a hidden page: picking up counts 3, 2, 1
     lastStatus = status || '';
-    if (info) info.status = lastStatus; // the game's view shows it where it likes
+    if (info) { info.eink = !!ST.eink; info.status = lastStatus; if (ST.mail && !ST.remote) info.mail = ST.mail.info(); } // the game's view shows the status where it likes
     if (view && obs) try { view.render(obs, info); } catch (e) { if (e.message !== broke) { broke = e.message; ST.say('The view broke while drawing: ' + e.message); } }
   }
   let lastStatus = '', broke = null;
@@ -1143,7 +1218,7 @@ ST.add('draw-web', (ST) => {
   T.on('game', (g) => { ST.mountView(g.files['view.js']); });
   T.on('version', (v) => { if (v.game.id === T.game.id && v.game.files['view.js'] !== viewSrc && !ST.remote) ST.mountView(v.game.files['view.js']); });
   T.on('change', ST.redraw); T.on('paused', ST.redraw);
-  T.on('loading', (text) => { $('#loading').classList.toggle('on', !!text); $('#loading').classList.toggle('count', /^\d$/.test(text || '')); $('#loading-text').textContent = text || ''; if (!text) $('#loading-sub').textContent = ''; ST.redraw(); });
+  T.on('loading', (text) => { if (!text && ST.gateOpen) { ST.gateOpen = false; $('#loading').classList.remove('gate'); } $('#loading').classList.toggle('on', !!text); $('#loading').classList.toggle('count', /^\d$/.test(text || '')); $('#loading-text').textContent = text || ''; if (!text) $('#loading-sub').textContent = ''; ST.redraw(); });
   T.on('crash', (e) => ST.say('The rules crashed: ' + (e.message || e) + '.'));
   $('#start').addEventListener('click', () => ST.input(null));
   // A paused real-time game starts again only when the player means it: a click or tap on the game, or a key. Hovering never does.
@@ -1151,6 +1226,7 @@ ST.add('draw-web', (ST) => {
   $('#stage').addEventListener('pointerdown', () => { if (startable()) ST.input(null); }, true);
   document.addEventListener('keydown', (e) => {
     // Escape closes a system page first (back to the game's menu), before the menu sees it.
+    if (e.key === 'Escape' && ST.gateOpen) { e.preventDefault(); e.stopPropagation(); ST.gateClose(); return; }
     if (e.key === 'Escape' && $('#drawer').classList.contains('on')) { e.preventDefault(); e.stopPropagation(); $('#drawer').classList.remove('on'); return; }
     if (e.target.closest('input,select,textarea') || ST.menuOpen) return;
     // Any key picks up a paused real-time game (the 3, 2, 1 after a change), not only the game's own keys. Modifier keys alone don't.
@@ -1178,6 +1254,16 @@ ST.add('draw-web', (ST) => {
       (el) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b) { ST.play(b.dataset.g); ST.close(); } }));
   } });
 
+  // The look for this screen: e-ink phones that name themselves (Kyle's Bigme HiBreak Pro says "HiBreak") or a screen that
+  // says it is monochrome get a game's e-ink look by themselves; the menu's Look item overrides it on this device only.
+  // A game with an e-ink look says so (view.eink) and reads info.eink, or document.documentElement.dataset.look, when it mounts.
+  const lookPref = () => { try { return localStorage.getItem('st.look'); } catch (e) { return null; } };
+  const einkScreen = () => { try { return /\b(HiBreak|BOOX|Palma)\b/i.test(navigator.userAgent) || matchMedia('(monochrome)').matches; } catch (e) { return false; } };
+  ST.eink = lookPref() ? lookPref() === 'eink' : einkScreen();
+  document.documentElement.dataset.look = ST.eink ? 'eink' : 'colour';
+  ST.menu.push({ get label() { return 'Look: ' + (ST.eink ? 'e-ink' : 'colour'); }, sub: () => (lookPref() ? 'Chosen for this device' : 'Picked for this screen by itself'), when: () => !!(view && view.eink),
+    run: () => { try { localStorage.setItem('st.look', ST.eink ? 'colour' : 'eink'); } catch (e) {} location.reload(); } });
+
   // The gate's view check: draw sampled moments offscreen with the real page.
   Gate.setDrawer((src, pieces, samples) => {
     const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:-10000px;top:0;width:420px';
@@ -1199,12 +1285,23 @@ ST.add('pass-play', (ST) => {
   const locals = () => T.seats.map((s, i) => (s.kind === 'local' ? i : -1)).filter((i) => i >= 0);
   ST.route = (input, idx) => {
     const L = locals(); if (!L.length) return null;
-    if (T.rules.meta.clock === 'turn') { const s = L.find((i) => T.legal(i).some((l) => Core.same(l, input))); return s == null ? null : s; }
+    // A turn game: the seat on this screen that may make this move; when several may (everyone writing at once), the one the view names (idx).
+    if (T.rules.meta.clock === 'turn') { const s = L[idx] != null && T.allowed(L[idx], input) ? L[idx] : L.find((i) => T.allowed(i, input)); return s == null ? null : s; }
     return L[idx] != null ? L[idx] : L[0];
   };
   ST.viewSeat = () => { const L = locals(); return L.find((i) => T.legal(i).length) ?? L[0] ?? 0; };
   // Start every game with you in seat 1 and the computer in the rest, so it plays at once.
   T.on('game', () => !T.kept && T.seats.forEach((s, i) => { s.kind = i === 0 ? 'local' : 'bot'; }));
+  // A game with its own lobby seats its own players: rules.seating(state) -> per seat 'local' (a person on this device),
+  // 'bot' (the computer) or 'open' (kept for a guest). The table follows it; a guest's seat stays the guest's.
+  const ownSeats = () => !!(T.rules && T.rules.seating);
+  T.on('change', () => {
+    if (!ownSeats() || ST.remote || !T.state) return;
+    // A table by text (mail.js) says which of the game's players is on this phone; everyone else plays from their own.
+    const want = (ST.seatsHere || ((x) => x))(T.rules.seating(T.state) || []); let moved = false;
+    T.seats.forEach((s, i) => { const k = want[i]; if (k && s.kind !== 'remote' && s.kind !== k) { s.kind = k; moved = true; } });
+    if (moved) T.emit('seats');
+  });
 
   // The computer: the game's own rules.bot(state, seat) if it has one, else random playouts through the rules themselves.
   function playout(seat, budget) {
@@ -1230,7 +1327,7 @@ ST.add('pass-play', (ST) => {
     const seat = T.seats.findIndex((s, i) => s.kind === 'bot' && T.legal(i).length);
     if (seat < 0) return;
     thinking = true;
-    setTimeout(() => { thinking = false; if (T.loading || T.over() || !T.legal(seat).length) return; const m = playout(seat, 300); if (m) T.send(seat, m); }, 450);
+    setTimeout(() => { thinking = false; if (T.loading || T.over() || T.seats[seat].kind !== 'bot' || !T.legal(seat).length) return; const m = T.rules.bot ? T.rules.bot(T.state, seat) : playout(seat, 300); if (m) T.send(seat, m); }, 450); // a game may bring its own computer player (rules.bot)
   });
   T.on('tick', () => {
     T.seats.forEach((s, i) => {
@@ -1240,12 +1337,12 @@ ST.add('pass-play', (ST) => {
     });
   });
 
-  ST.menu.push({ label: 'Seats', sub: () => T.seats.map((s) => s.name + ': ' + kindName(s)).join(' · '), when: () => !ST.remote && T.seats.length > 1, run: seatsSheet });
-  ST.menu.push({ label: 'Pass and play', sub: () => 'Everyone plays on this device', when: () => !ST.remote && T.seats.length > 1 && locals().length < T.seats.length, run: () => {
+  ST.menu.push({ label: 'Seats', sub: () => T.seats.map((s) => s.name + ': ' + kindName(s)).join(' · '), when: () => !ST.remote && T.seats.length > 1 && !ownSeats(), run: seatsSheet });
+  ST.menu.push({ label: 'Pass and play', sub: () => 'Everyone plays on this device', when: () => !ST.remote && T.seats.length > 1 && locals().length < T.seats.length && !ownSeats(), run: () => {
     T.seats.forEach((s) => { if (s.kind !== 'remote') s.kind = 'local'; }); T.emit('seats'); T.emit('change'); ST.close();
     ST.say(T.rules.meta.clock === 'tick' ? 'Pass and play: seat 1 uses the arrow keys, seat 2 uses W A S D.' : 'Pass and play: take turns on this screen.');
   } });
-  const kindName = (s) => ({ local: 'this device', bot: 'computer', open: 'open for a guest', remote: s.nick || 'guest' })[s.kind];
+  const kindName = (s) => ({ local: 'this device', bot: 'computer', open: 'open for a guest', remote: s.nick || 'guest', mail: 'by text' })[s.kind];
   function seatsSheet() {
     const opts = (s) => ['local', 'bot'].concat(T.hosted ? ['open'] : []).map((k) => '<option value="' + k + '"' + (s.kind === k ? ' selected' : '') + '>' + kindName({ kind: k }) + '</option>').join('');
     ST.sheet('Seats', T.seats.map((s, i) => '<div class="row"><b style="min-width:80px">' + ST.esc(s.name) + '</b>' +
@@ -1254,10 +1351,10 @@ ST.add('pass-play', (ST) => {
   }
 });
 
-// Module: the moment, and changes from Claude Code. The game's folder is the game; this page plays the build it was handed.
+// Module: the moment, and how a change lands. The game's folder is the game; this page plays the build it was handed.
 // A browser keeps only two things: the moment in play (here) and unsent typing (menu-host.js). No versions live in the browser:
-// history is kept alongside the game's files (tools/port.cjs), and going back a version means asking Claude.
-// One landing for every change, however it arrives (RFC-1 rev 7): live through the store's port, or by a reloaded page.
+// history is kept alongside the game's files (tools/keep.cjs), and going back a version means asking Claude.
+// One road, one landing (RFC-1 rev 8): a change arrives as a republished page, which reloads this one.
 //   the game pauses behind a card -> the change is checked against the moment in play -> it waits -> the player picks it up -> 3, 2, 1.
 // If the change can't carry the game in progress, a fresh game starts and the card says so.
 ST.add('files', (ST) => {
@@ -1265,16 +1362,34 @@ ST.add('files', (ST) => {
   const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
     set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   // Which build of a game this is: a fingerprint of all its files.
-  const buildOf = (files) => Core.fp(Object.keys(files).sort().map((f) => f + '\n' + files[f]).join('\n\0'));
+  // A build is the game's files and the shared pieces it uses (a fix inside a shared piece is a new build too, so it lands
+  // through the check); the rules' stamp covers everything the rules run (rules.js, its own non-looks files, the pieces).
+  const fpOf = (o) => Object.keys(o || {}).sort().map((f) => f + '\n' + o[f]).join('\n\0');
+  const buildOf = (files, pieces) => Core.fp(fpOf(files) + (pieces && Object.keys(pieces).length ? '\n\0pieces\n\0' + fpOf(pieces) : ''));
+  const rulesOf = (g) => Core.fp(fpOf(Object.fromEntries(Object.entries(g.files).filter(([f]) => !Core.isLooks(f)))) + '\n\0' + fpOf(g.pieces));
   ST.buildOf = buildOf;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ---------- the moment in play ----------
   // Saved a few times a second while it changes, and at once when the page is hidden or goes away (a republish, a phone
   // putting the tab away), so a reload comes back to the same moment, not one from a second ago.
-  const save = () => { if (!T.game || ST.remote || ST.landing) return; ls.set('st.table', { game: T.game.id, build: buildOf(T.game.files), rules: Core.fp(T.game.files['rules.js']), seed: T.seed, tick: T.tick, state: T.state, seats: T.seats, over: !!T.over(), hosting: ST.hosting || null, at: Date.now() }); };
+  const save = () => { if (!T.game || ST.remote || ST.landing) return; ls.set('st.table', { game: T.game.id, build: buildOf(T.game.files, T.game.pieces), rules: rulesOf(T.game), seed: T.seed, tick: T.tick, state: T.state, seats: T.seats, over: !!T.over(), hosting: ST.hosting || null, clock: T.rules.meta.clock, at: Date.now() }); };
   let saveT = 0;
-  T.on('change', () => { if (!saveT) saveT = setTimeout(() => { saveT = 0; save(); }, 250); });
+  T.on('change', () => { if (!saveT) saveT = setTimeout(() => { saveT = 0; save(); share(); }, 250); });
+  // Claude can always see the moment in play (Kyle, 2026-12-09): where the page has a store, the moment also goes to
+  // moments/<game id> (owner only), at most every few seconds, for Claude Code to read with db_get.
+  let sharedAt = 0, shareT = 0, noStore = 0;
+  function share() {
+    if (!T.game || ST.remote || ST.landing) return;
+    const db = ST.cap && ST.cap.db;
+    if (!db) { if (++noStore < 15 && !shareT) shareT = setTimeout(() => { shareT = 0; share(); }, 2000); return; } // the store comes a little after boot; a plain page has none
+    const gap = 3000 - (Date.now() - sharedAt);
+    if (gap > 0) { if (!shareT) shareT = setTimeout(() => { shareT = 0; share(); }, gap); return; }
+    sharedAt = Date.now();
+    let doc; try { doc = JSON.parse(JSON.stringify({ game: T.game.id, build: buildOf(T.game.files, T.game.pieces), tick: T.tick, seed: T.seed, state: T.state, seats: T.seats.map((x) => ({ name: x.name, kind: x.kind })), over: T.over() || null, status: ST.statusText ? ST.statusText() : '', at: new Date().toISOString() })); } catch (e) { return; }
+    if (JSON.stringify(doc).length > 400000) return;
+    db.doc('moments/' + T.game.id).set(doc).catch(() => {});
+  }
   if (typeof addEventListener === 'function') { addEventListener('pagehide', save); addEventListener('beforeunload', save); }
   // A real-time game stops when its page is put away, and waits for the player (with the countdown) when it comes back.
   // Put away = the tab is hidden, the page's frame is closed, hidden or scrolled off while the tab stays open (claude.ai keeps a
@@ -1284,7 +1399,27 @@ ST.add('files', (ST) => {
   // so a paused or closed game costs nothing (no music, no fans). It wakes when play starts again or the page comes back.
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && window.requestAnimationFrame) {
     const sounds = new Set(), muted = new Set(), raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
-    for (const k of ['AudioContext', 'webkitAudioContext']) { const C = window[k]; if (typeof C === 'function') try { window[k] = class extends C { constructor(...a) { super(...a); sounds.add(this); } }; } catch (e) {} }
+    // Sound on/off: every game that makes sound gets one switch in its pause menu, remembered per game on this device. Off keeps
+    // every sound the game made suspended (and refuses to wake it); the game needs no code for it. A game that brings its own
+    // switch says "sound": "own" in cartridge.json and gets no second one.
+    const wanted = new Set(); // sounds that would be playing if the switch were on
+    const soundKey = () => 'st.sound.' + (ST.menuApi ? ST.menuApi.game().id : T.game ? T.game.id : '');
+    const soundPref = () => { try { return localStorage.getItem(soundKey()); } catch (e) { return null; } };
+    const soundOff = () => soundPref() === 'off';
+    const ownSwitch = () => { try { return JSON.parse((T.game && T.game.files['cartridge.json']) || '{}').sound === 'own'; } catch (e) { return false; } };
+    const setSound = (on) => {
+      try { localStorage.setItem(soundKey(), on ? 'on' : 'off'); } catch (e) {}
+      if (!on) { for (const c of sounds) if (c.state === 'running') { wanted.add(c); c.suspend().catch(() => {}); } }
+      else { for (const c of wanted) if (!asleep) c.resume().catch(() => {}); else muted.add(c); wanted.clear(); }
+      if (ST.menuUpdate) ST.menuUpdate();
+    };
+    const heard = (c) => { sounds.add(c); if (soundPref() == null && !ownSwitch()) try { localStorage.setItem(soundKey(), 'on'); } catch (e) {} }; // this game makes sound: its menu shows the switch from now on
+    for (const k of ['AudioContext', 'webkitAudioContext']) { const C = window[k]; if (typeof C === 'function') try { window[k] = class extends C {
+      constructor(...a) { super(...a); heard(this); if (soundOff() && !ownSwitch()) { wanted.add(this); super.suspend().catch(() => {}); } } // born quiet while the switch is off
+      resume() { if (soundOff() && !ownSwitch()) { wanted.add(this); return Promise.resolve(); } return super.resume(); }
+    }; } catch (e) {} }
+    ST.sound = { on: () => !soundOff(), set: setSound };
+    ST.menu.push({ get label() { return 'Sound: ' + (soundOff() ? 'off' : 'on'); }, when: () => !ownSwitch() && (sounds.size > 0 || soundPref() != null), run: () => setSound(soundOff()) });
     // Held frames: while asleep, a game's requestAnimationFrame waits instead of drawing.
     let asleep = false, held = new Map(), nextId = 1e9;
     window.requestAnimationFrame = (fn) => { if (!asleep) return raf(fn); const id = nextId++; held.set(id, fn); return id; };
@@ -1319,7 +1454,8 @@ ST.add('files', (ST) => {
   // ---------- landing: a reloaded page comes back the same way a live change lands ----------
   T.on('boot', () => {
     const snap = ls.get('st.table', null);
-    if (!snap || Date.now() - snap.at > 12 * 3600e3 || !ST.games[snap.game] || /^#join-/.test(location.hash) || snap.over) return;
+    // A real-time moment goes stale in half a day; a turn game waits a month for its players (a word game over days or weeks).
+    if (!snap || Date.now() - snap.at > (snap.clock === 'turn' ? 30 * 24 : 12) * 3600e3 || !ST.games[snap.game] || /^#join-/.test(location.hash) || snap.over) return;
     // The page never shows a fresh game on its way back: the stage stays blank until it holds the moment (or the fresh game a
     // change asked for), so nothing flashes and nothing jumps.
     const stage = typeof document !== 'undefined' && document.getElementById('stage');
@@ -1329,20 +1465,21 @@ ST.add('files', (ST) => {
     ST.landing = land(snap).finally(() => { if (stage) stage.style.visibility = ''; ST.landing = null; save(); ST.redraw && ST.redraw(); });
   });
   async function land(snap) {
-    const game = ST.games[snap.game], same = snap.build === buildOf(game.files), clock = T.rules.meta.clock;
+    const game = ST.games[snap.game], same = snap.build === buildOf(game.files, game.pieces), clock = T.rules.meta.clock;
     const stage = typeof document !== 'undefined' && document.getElementById('stage');
     const back = (state, line) => {
       T.restore({ ...snap, state });
       if (clock === 'tick') { T.changedWhilePaused = true; T.pickup = line; }
       if (stage) stage.style.visibility = ''; // the moment is in: show it
+      setTimeout(share, 1500);                // and let Claude see it (the store may still be on its way)
     };
     if (same) { // the same build: just the page coming back
       back(snap.state, 'Back where you left off. Tap to go on (3, 2, 1)'); T.setLoading('Back where you were'); await wait(700); T.setLoading(null); return;
     }
     // A new build: check it against the moment in play before it gets the moment.
     T.setLoading('Changing the game… checking it first'); await wait(400);
-    const note = game.version && game.version.note, rulesSame = snap.rules === Core.fp(game.files['rules.js']);
-    const res = Gate.check({ game: { ...game, files: {} }, scope: 'rules', files: game.files, live: snap.state, seats: snap.seats?.length || T.seats.length, hosted: T.hosted, pieces: T.shared });
+    const note = game.version && game.version.note, rulesSame = snap.rules === rulesOf(game);
+    const res = Gate.check({ game: { ...game, files: {} }, scope: 'rules', files: game.files, live: snap.state, seats: snap.seats?.length || T.seats.length, hosted: T.hosted, pieces: T.shared, landing: true });
     const failed = res.steps.find((s) => s.ok === false);
     // Did the moment fail, or the build itself? (A build is checked before it is published, so that is rare.)
     const momentFailed = failed && (failed.name === 'Live game carries over' || /from the live game|the moment in play/.test(failed.note || ''));
@@ -1350,9 +1487,12 @@ ST.add('files', (ST) => {
     if (!res.ok && !momentFailed) try { const r = T.rules, st = r.migrate ? r.migrate(Core.clone(snap.state)) : snap.state; if (!r.invariants(st).length) { for (let k = 0; k < T.seats.length; k++) r.observe(st, k); carry = st; } } catch (e) {}
     const why = failed ? failed.name.toLowerCase() + ': ' + failed.note : '';
     if (carry) {
+      // What was kept, when the game says (rules.kept: its past replayed, rebuilt or dropped); else the moment, as it was.
+      let kept = null; try { if (T.rules.kept) kept = T.rules.kept(snap.state, carry); } catch (e) {}
+      const spot = kept || 'Same spot, same moment.';
       back(carry, 'Changed. Tap to go on (3, 2, 1)');
-      T.setLoading((note ? note + '. ' : '') + (res.ok ? 'Checked and in. Same spot, same moment.' : 'In, though one check failed. Same spot, same moment.')); await wait(res.ok ? 1300 : 2000);
-      ST.say((note ? '"' + note + '" is in' : 'A new version is in') + (res.ok ? (rulesSame ? ' (looks only).' : '.') + ' Same spot, same moment.' : ', but it failed a check (' + why + '). Your game carried over; ask Claude to look at it.'));
+      T.setLoading((note ? note + '. ' : '') + (res.ok ? 'Checked and in. ' : 'In, though one check failed. ') + spot); await wait(res.ok ? (kept ? 2400 : 1300) : 2400);
+      ST.say((note ? '"' + note + '" is in' : 'A new version is in') + (res.ok ? (rulesSame ? ' (looks only).' : '.') + ' ' + spot : ', but it failed a check (' + why + '). Your game carried over; ask Claude to look at it. ' + spot));
     } else {
       T.newGame(); if (stage) stage.style.visibility = '';
       T.setLoading("This change can't carry the game in progress, so a fresh game started."); await wait(2200);
@@ -1360,55 +1500,359 @@ ST.add('files', (ST) => {
     }
     T.setLoading(null);
   }
+});
 
-  // ---------- changes from Claude Code, live ----------
-  // A doc port/<id> in Claude's store: { status: 'new', game, scope, note, files?: {path: text or null}, edits?: {path: [{old, new}]} }.
-  // Edits apply if their old text is there once; one already in this build counts as done (a republish got here first).
-  // The page writes back status live, failed or conflict. The player never sees a conflict: Claude Code redoes it.
-  async function fromThread(d) {
-    const g = ST.games[d.game]; if (!g) return { status: 'failed', result: ['no game ' + d.game] };
-    const cur = g.files, files = { ...(d.files || {}) }, clash = [];
-    for (const [f, list] of Object.entries(d.edits || {})) {
-      let src = files[f] ?? cur[f]; if (src == null) { clash.push('no file ' + f); continue; }
-      for (const e of list) {
-        const n = src.split(e.old).length - 1;
-        if (n === 0 && (!e.new || src.split(e.new).length - 1 === 1)) continue; // already in
-        if (n !== 1) { clash.push(f + ': "' + String(e.old).slice(0, 50) + '" appears ' + n + ' times now, not once'); break; }
-        src = src.replace(e.old, () => e.new);
-      }
-      files[f] = src;
-    }
-    if (clash.length) return { status: 'conflict', result: clash, build: buildOf(cur) };
-    for (const f of Object.keys(files)) if (files[f] === cur[f]) delete files[f];
-    if (!Object.keys(files).length) return { status: 'live', result: ['already in this build: nothing to change'], build: buildOf(cur) };
-    ST.note?.('Claude Code', 'sent a change: ' + (d.note || ''));
-    const res = await ST.port({ game: d.game, scope: d.scope, files, note: d.note, by: 'Claude Code' });
-    ST.say(res.ok ? (d.note ? '"' + d.note + '" is in. ' : '') + res.touched + '.' : 'Claude Code sent a change that failed a check (' + (res.steps.find((s) => s.ok === false) || {}).note + '); nothing changed.');
-    return { status: res.ok ? 'live' : 'failed', result: res.steps.map((s) => (s.skipped ? '- ' : s.ok ? 'ok ' : 'FAIL ') + s.name + (s.note ? ': ' + s.note : '')), touched: res.touched || null, build: buildOf(ST.games[d.game].files) };
+// Module: play by text. A table whose players are each on their own phone, maybe days apart: the game travels as a link in a
+// message ("Kyle said JAZZ. Jenn, your turn: <link>"). Any turn game whose seating() gives a seat 'mail' gets this; plain pages only
+// (a claude.ai page can't be opened from a link like this).
+// What travels is the record: the seed and every move in the order it was made, each in the form everyone may know. A move that
+// hides something (where a word went in a secret grid) travels as rules.sealed(state, seat, move) says it sounds out loud, plus a
+// short seal: a fingerprint of the whole move that its maker can't change later. Each phone keeps its own full moves, and signs
+// what it adds with a key made for that table on that phone. Each phone rebuilds the game by replaying the record (its own full
+// moves, everyone else's public ones), refusing any move the rules don't allow. When the game ends each phone opens its seals; the
+// others check every hidden move against its seal, then replay the whole game with them: "checks out", or what doesn't.
+ST.add('mail', (ST) => {
+  const T = ST.table, w = typeof window !== 'undefined' ? window : null;
+  ST.mail = null;
+  if (!w || !w.isSecureContext || !w.crypto || !crypto.subtle || typeof CompressionStream !== 'function' || (w.GAMES && GAMES.url)) return;
+  const enc = new TextEncoder(), ALG = { name: 'ECDSA', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', hash: 'SHA-256' };
+  const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+  const sha = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? enc.encode(data) : data));
+  const canon = (v) => (v && typeof v === 'object' ? (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}') : JSON.stringify(v));
+  const same = (a, b) => canon(a) === canon(b);
+  const ls = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const fp = () => Core.fp(T.game.files['rules.js']);
+  const KEY = (id) => 'st.mail.t.' + id;
+
+  // ---------- the record on this phone ----------
+  // rec = {id, game, rules, seed, seats, me, events: [[seat, public move, seal?]], mine: {i: my full move}, ids: {seat: [key, sealCommitment]},
+  //        sig: {seat: [index of its last move, signature]}, open: {seat: [master, {i: full move}]}, jwk, master, sentLen, sentOpen, checks, opened}
+  let rec = null, preview = null, track = null, ready = null, problem = null, note = null, building = 0;
+  const index = () => ls.get('st.mail.i') || {};
+  function save(r) {
+    r.at = Date.now(); ls.set(KEY(r.id), r);
+    const i = index(); i[r.id] = { game: r.game, seed: r.seed, at: r.at };
+    const old = Object.keys(i).sort((a, b) => i[b].at - i[a].at).slice(40); // keep the newest 40 tables
+    for (const k of old) { delete i[k]; try { localStorage.removeItem(KEY(k)); } catch (e) {} }
+    ls.set('st.mail.i', i);
   }
-  ST.fromThread = fromThread;
+  const load = (id) => (/^[\w-]{6,24}$/.test(id || '') ? ls.get(KEY(id)) : null);
+  // The record of the table in play here, if it is a table by text.
+  function cur() {
+    if (!T.game || !T.state) return null;
+    if (rec && rec.game === T.game.id && rec.seed === T.seed) return rec;
+    const i = index(), id = Object.keys(i).find((k) => i[k].game === T.game.id && i[k].seed === T.seed);
+    rec = id ? load(id) : null; track = null;
+    return rec;
+  }
 
-  T.on('abilities', () => {
-    if (!ST.cap.db || ST.dbOn) return; ST.dbOn = true;
-    const db = ST.cap.db;
-    // The live listener is the fast path; it can go quiet (a phone app in the background, a throttled tab), so the page also
-    // looks again every few seconds while on screen, and as soon as it comes back. Each change is taken once per page.
-    const taken = new Set();
-    const take = async (id, d) => {
-      if (!d || d.status !== 'new' || taken.has(id)) return; taken.add(id);
-      if (ST.landing) await ST.landing; // a page still landing finishes that first
-      const out = await fromThread(d);
-      if (ST.threadDone) ST.threadDone(d.game);
-      db.doc('port/' + id).update({ ...out, at: Date.now() }).catch(() => {});
-    };
-    db.collection('port').onSnapshot((snap) => { for (const ch of snap.docChanges()) if (ch.type !== 'removed') take(ch.doc.id, ch.doc.data()); }, () => {});
-    const sweep = () => db.collection('port').get().then((snap) => { for (const doc of snap.docs) take(doc.id, doc.data()); }).catch(() => {});
-    const onScreen = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
-    setInterval(() => { if (onScreen()) sweep(); }, 4000);
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (onScreen()) sweep(); });
-    if (typeof addEventListener === 'function') addEventListener('focus', sweep);
-    sweep();
-  });
+  // ---------- seals and signatures ----------
+  const commit = async (master) => b64((await sha('st-mail-1|commit|' + master)).slice(0, 12));
+  const sealOf = async (master, i, move) => b64((await sha('st-mail-1|seal|' + master + '|' + i + '|' + canon(move))).slice(0, 4)); // under 200 places for a word, a master fixed up front: 4 bytes hold
+  async function heads(r) {
+    const h = [await sha('st-mail-1|' + r.game + '|' + r.id + '|' + r.seed + '|' + r.seats)];
+    for (const e of r.events) { const a = h[h.length - 1], b = enc.encode(canon(e)), c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); h.push(await sha(c)); }
+    return h;
+  }
+  const sigText = (r, seat, idx, h, id) => 'st-mail-1|' + r.id + '|' + seat + '|' + idx + '|' + b64(h[idx + 1]) + '|' + id[0] + '|' + id[1];
+  async function keys(r) {
+    const kp = await crypto.subtle.generateKey(ALG, true, ['sign', 'verify']);
+    r.jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    r.master = b64(crypto.getRandomValues(new Uint8Array(16)));
+    r.ids[r.me] = [b64(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))), await commit(r.master)];
+  }
+  const lastOf = (r, seat) => { for (let i = r.events.length - 1; i >= 0; i--) if (r.events[i][0] === seat) return i; return -1; };
+  async function sign(r) {
+    const idx = lastOf(r, r.me); if (idx < 0 || (r.sig[r.me] && r.sig[r.me][0] === idx)) return;
+    const h = await heads(r), k = await crypto.subtle.importKey('jwk', r.jwk, ALG, false, ['sign']);
+    r.sig[r.me] = [idx, b64(new Uint8Array(await crypto.subtle.sign(SIG, k, enc.encode(sigText(r, r.me, idx, h, r.ids[r.me])))))];
+    save(r);
+  }
+
+  // ---------- replay: the game, rebuilt from the record ----------
+  const allowed = (s, seat, m) => T.rules.legal(s, seat).some((l) => Core.same(l, m)) || !!(T.rules.allows && T.rules.allows(s, seat, m));
+  // Every move in order: this phone's own full moves, opened ones that checked out, everyone else's as said out loud.
+  function replay(r, upto) {
+    let s = T.rules.setup(r.seed, r.seats); const log = [], n = upto == null ? r.events.length : upto;
+    for (let i = 0; i < n; i++) {
+      const [seat, pub] = r.events[i], full = (seat === r.me && r.mine[i]) || (r.opened && r.opened[seat] && r.opened[seat][i]) || pub;
+      if (!allowed(s, seat, full)) return { s, log, bad: i };
+      s = Core.apply(T.rules, s, [{ seat, input: full }], r.seed, i + 1); log.push({ tick: i + 1, batch: [{ seat, input: full }] });
+    }
+    return { s, log, bad: -1 };
+  }
+  function rebuild(r) {
+    if (!ST.games[r.game]) return;
+    const p = preview; if (!T.game || T.game.id !== r.game) { ST.play(r.game); preview = p; }
+    const { s, log, bad } = replay(r);
+    if (bad >= 0) problem = 'Move ' + (bad + 1) + ' of this game breaks the rules here, so it stops there.';
+    T.restore({ seed: r.seed, tick: log.length, state: s, log, seats: T.seats.map((x) => ({ ...x })) });
+    track = { seed: r.seed, n: log.length, state: s };
+    T.emit('seats');
+  }
+  // Which seat the game waits for: the first player (here or by text) with a move to make.
+  function waitsFor() {
+    if (!T.state || T.over()) return -1;
+    const kinds = T.rules.seating(T.state) || [];
+    for (let k = 0; k < T.seats.length; k++) if ((kinds[k] === 'mail' || kinds[k] === 'local') && T.legal(k).length) return k;
+    return -1;
+  }
+  const nameOf = (k) => (T.rules.names ? (T.rules.names(T.state) || [])[k] : null) || (T.seats[k] ? T.seats[k].name : 'Seat ' + (k + 1));
+  const players = () => { const kinds = T.rules.seating(T.state) || []; return T.seats.map((_, k) => k).filter((k) => kinds[k] === 'mail' || kinds[k] === 'local'); };
+
+  // ---------- moves made here join the record ----------
+  async function sync() {
+    if (pv() || !T.state || !T.game || !T.rules.seating || !T.rules.sealed) return;
+    let r = cur();
+    if (!r) {
+      if (!(T.rules.seating(T.state) || []).includes('mail')) return;
+      const me = T.seats.findIndex((x) => x.kind === 'local'); if (me < 0) return;
+      r = { id: b64(crypto.getRandomValues(new Uint8Array(9))), game: T.game.id, rules: fp(), seed: T.seed, seats: T.seats.length, me, events: [], mine: {}, ids: {}, sig: {}, open: {}, sentLen: -1 };
+      await keys(r); rec = r; track = null; save(r); T.emit('seats');
+    }
+    const log = T.log.filter((e) => e.batch && e.batch.length);
+    if (log.length < r.events.length || T.seed !== r.seed) return; // the table here was replaced (a reload): it is rebuilt from the record
+    if (log.length > r.events.length) {
+      if (!track || track.seed !== r.seed || track.n !== r.events.length) {
+        let s = T.rules.setup(r.seed, r.seats);
+        for (let i = 0; i < r.events.length; i++) s = Core.apply(T.rules, s, log[i].batch, r.seed, i + 1);
+        track = { seed: r.seed, n: r.events.length, state: s };
+      }
+      let s = track.state;
+      for (let i = r.events.length; i < log.length; i++) {
+        const b = log[i].batch, { seat, input } = b[0];
+        if (b.length !== 1 || seat !== r.me || log[i].tick !== i + 1) { problem = 'A move was made here for someone else, so it can\'t be sent.'; break; }
+        const pub = T.rules.sealed(s, seat, input), ev = [seat, pub || input];
+        if (pub) { ev.push(await sealOf(r.master, i, input)); r.mine[i] = input; }
+        r.events.push(ev);
+        s = Core.apply(T.rules, s, b, r.seed, i + 1);
+      }
+      track = { seed: r.seed, n: r.events.length, state: s };
+      save(r);
+    }
+    if (T.over()) await finish(r);
+    prepare();
+  }
+
+  // ---------- the end: open this phone's seals, check everyone else's ----------
+  async function finish(r) {
+    if (r.me >= 0 && !r.open[r.me]) { const f = {}; for (const i of Object.keys(r.mine)) f[i] = r.mine[i]; r.open[r.me] = [r.master, f]; }
+    const checks = {}, ok = {};
+    for (const X of Object.keys(r.open)) {
+      const x = +X; if (x === r.me) continue;
+      const [master, f] = r.open[X] || [];
+      if (typeof master !== 'string' || !f || typeof f !== 'object' || !r.ids[x] || (await commit(master)) !== r.ids[x][1]) { checks[x] = 'their seal doesn\'t match'; continue; }
+      let bad = null;
+      for (let i = 0; i < r.events.length && !bad; i++) {
+        const e = r.events[i]; if (e[0] !== x || e.length < 3) continue;
+        if (!f[i]) bad = 'move ' + (i + 1) + ' is missing';
+        else if ((await sealOf(master, i, f[i])) !== e[2]) bad = 'move ' + (i + 1) + ' was changed after it was made';
+      }
+      if (bad) checks[x] = bad; else ok[x] = f;
+    }
+    // Replay with every opened move: each must sound like what was said at the time, and keep to the rules.
+    for (let pass = 0; pass < 9; pass++) {
+      let s = T.rules.setup(r.seed, r.seats), failed = null;
+      for (let i = 0; i < r.events.length; i++) {
+        const [seat, pub] = r.events[i], o = ok[seat] && ok[seat][i], full = (seat === r.me && r.mine[i]) || o || pub;
+        if (o && !same(T.rules.sealed(s, seat, full), pub)) { failed = [seat, 'move ' + (i + 1) + ' isn\'t what they said']; break; }
+        if (!allowed(s, seat, full)) { if (ok[seat]) failed = [seat, 'move ' + (i + 1) + ' breaks the rules']; break; }
+        s = Core.apply(T.rules, s, [{ seat, input: full }], r.seed, i + 1);
+      }
+      if (!failed) break;
+      delete ok[failed[0]]; checks[failed[0]] = failed[1];
+    }
+    for (const x of Object.keys(ok)) checks[x] = 'ok';
+    const changed = !same(r.opened || {}, ok);
+    r.checks = checks; r.opened = ok;
+    if (r.me >= 0) save(r);
+    if (changed) rebuild(r);
+  }
+
+  // ---------- the link ----------
+  async function pack(obj) {
+    const st = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return b64(new Uint8Array(await new Response(st).arrayBuffer()));
+  }
+  async function unpack(code) {
+    if (!/^[\w-]+$/.test(code) || code.length > 60000) throw new Error('bad');
+    const st = new Blob([unb64(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const text = await new Response(st).text(); if (text.length > 400000) throw new Error('too long');
+    return JSON.parse(text);
+  }
+  // A link carries the whole game, or (from > 0) only the moves after 'from': the ones the person it goes to hasn't seen. Everyone has
+  // seen every move up to their own last one, so a link to them starts just after it, with the keys and signatures of what is new.
+  function wire(r, from) {
+    const w = { v: 1, g: r.game, r: fp(), t: r.id, s: r.seed, n: r.seats, e: r.events.slice(from), i: {}, sg: {}, o: r.open }, inIt = new Set(w.e.map((e) => e[0]));
+    if (from) w.f = from;
+    for (const X of Object.keys(r.ids)) { const first = r.events.findIndex((e) => e[0] === +X); if (!from || first < 0 || first >= from) w.i[X] = r.ids[X]; }
+    for (const X of Object.keys(r.sig)) if (!from || inIt.has(+X)) w.sg[X] = r.sig[X];
+    return w;
+  }
+  const here = () => location.origin + location.pathname + location.search;
+  // What this phone owes the table: its move, to the one the game now waits for; at the end, its grid, to everyone.
+  function owed(r) {
+    if (!r || r.me < 0 || !T.state) return null;
+    const over = T.over();
+    if (over) { const to = players().filter((k) => k !== r.me); return r.open[r.me] ? { to, fresh: !r.sentOpen, over } : null; }
+    const x = waitsFor(), last = r.events[r.events.length - 1];
+    if (x < 0 || x === r.me) return null;
+    return { to: [x], fresh: !!last && last[0] === r.me && r.sentLen !== r.events.length };
+  }
+  function message(url) {
+    const over = T.over(), news = T.rules.news ? T.rules.news(T.state) : null;
+    if (over) return T.game.name + ': ' + over.text + '. Open this to see my grid and check the whole game:\n' + url;
+    return T.game.name + ': ' + (news ? news + '. ' : '') + nameOf(waitsFor()) + ', your turn.\n' + url; // the words first, the link on its own line
+  }
+  // What happened, in words: the line a preview card carries.
+  function what() {
+    const over = T.over(), news = T.rules.news ? T.rules.news(T.state) : null;
+    return over ? over.text + '. Open this to see my grid and check the whole game.' : (news ? news + '. ' : '') + nameOf(waitsFor()) + ', your turn.';
+  }
+  // A short link whose preview card says what happened, when this page has a link service (its shelf's "links"); else null and the long link goes as it is.
+  const shortened = new Map(); // long link -> its short one (asked once, however often the message is redrawn)
+  function shorten(url, words) {
+    if (!shortened.has(url)) shortened.set(url, ask(url, words).then((s) => { if (!s) shortened.delete(url); return s; }));
+    return shortened.get(url);
+  }
+  async function ask(url, words) {
+    const host = w.GAMES && GAMES.links; if (!host) return null;
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
+    try {
+      const res = await fetch(host, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ url, game: T.game.name, note: words }), signal: ac.signal });
+      const j = res.ok ? await res.json() : null;
+      return j && typeof j.link === 'string' && j.link.startsWith(new URL(host).origin + '/') ? j.link : null;
+    } catch (e) { return null; } finally { clearTimeout(t); }
+  }
+  async function prepare() {
+    const r = cur(), o = owed(r);
+    if (!o) { ready = null; return redraw(); }
+    const key = r.events.length + '/' + Object.keys(r.open).join(',');
+    if (ready && ready.key === key) return redraw();
+    const n = ++building; redraw();
+    await sign(r);
+    const from = Math.min(...o.to.map((x) => lastOf(r, x) + 1)); // someone who hasn't moved yet gets the whole game
+    const fullLong = here() + '#m1.' + (await pack(wire(r, 0))), urlLong = from > 0 ? here() + '#m1.' + (await pack(wire(r, from))) : fullLong, words = what();
+    const [s1, s2] = await Promise.all([shorten(urlLong, words), from > 0 ? shorten(fullLong, words) : null]);
+    const url = s1 || urlLong, full = from > 0 ? s2 || fullLong : url;
+    // with a card the link says it all; without one the words go first, as before
+    if (n === building) { ready = { key, url, full, text: s1 ? s1 : message(urlLong), textFull: (from > 0 ? s2 : s1) || message(fullLong), id: r.id }; redraw(); }
+  }
+  function markSent() {
+    const r = cur(); if (!r || !ready || ready.id !== r.id) return;
+    if (T.over()) r.sentOpen = true; else r.sentLen = r.events.length;
+    save(r); redraw();
+  }
+  // whole: the whole game ("Send it again", for a phone that missed a message).
+  async function share(whole) {
+    if (!ready) return null;
+    if (navigator.share) {
+      try { await navigator.share({ text: whole ? ready.textFull : ready.text }); markSent(); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return null; }
+    }
+    return copy(whole);
+  }
+  async function copy(whole) {
+    if (!ready) return null;
+    const text = whole ? ready.textFull : ready.text;
+    try { await navigator.clipboard.writeText(text); markSent(); return 'copied'; } catch (e) {}
+    try { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (ok) { markSent(); return 'copied'; } } catch (e) {}
+    return 'failed';
+  }
+
+  // ---------- a link arrives ----------
+  const isInt = (x, lo, hi) => Number.isInteger(x) && x >= lo && x < hi;
+  const plain = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+  function shape(m) {
+    if (!plain(m) || m.v !== 1 || !(m.f === undefined || isInt(m.f, 1, 100000)) || typeof m.g !== 'string' || !/^[\w-]{6,24}$/.test(m.t) || !isInt(m.s, 0, 2 ** 32) || !isInt(m.n, 1, 33) || !Array.isArray(m.e) || m.e.length > 3000) return false;
+    if (!m.e.every((e) => Array.isArray(e) && (e.length === 2 || e.length === 3) && isInt(e[0], 0, m.n) && plain(e[1]) && (e.length === 2 || (typeof e[2] === 'string' && e[2].length < 16)))) return false;
+    for (const x of ['i', 'sg', 'o']) if (!plain(m[x]) || !Object.keys(m[x]).every((k) => isInt(+k, 0, m.n))) return false;
+    return Object.values(m.i).every((v) => Array.isArray(v) && v.length === 2 && v.every((s) => typeof s === 'string' && /^[\w-]{1,120}$/.test(s))) &&
+      Object.values(m.sg).every((v) => Array.isArray(v) && v.length === 2 && Number.isInteger(v[0]) && typeof v[1] === 'string' && /^[\w-]{1,200}$/.test(v[1])) &&
+      Object.values(m.o).every((v) => Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && plain(v[1]));
+  }
+  async function take(code) {
+    problem = null; note = null;
+    let m; try { m = await unpack(code); } catch (e) { m = null; }
+    if (!shape(m)) { problem = 'That link is damaged or cut short. Ask for it again.'; return redraw(); }
+    if (!ST.games[m.g]) { problem = 'That link is for a game this page doesn\'t have.'; return redraw(); }
+    if (!T.game || T.game.id !== m.g) ST.play(m.g);
+    if (m.r !== fp()) note = 'That link was made with another version of this game.';
+    const r0 = load(m.t), from = m.f || 0;
+    // A link with only the newest moves: this phone puts it after the moves it already has.
+    if (from) {
+      if (!r0 || r0.events.length < from) { problem = 'That link has only the newest moves, and this phone missed the ones before. Ask for the whole game: they tap "Send it again".'; return redraw(); }
+      m.e = r0.events.slice(0, from).concat(m.e);
+    }
+    const got = { id: m.t, game: m.g, seed: m.s, seats: m.n, events: m.e, ids: m.i, sig: m.sg, open: m.o };
+    // Every player's moves are signed by the key that player's phone made for this table.
+    const h = await heads(got);
+    for (const X of new Set(m.e.slice(from).map((e) => e[0]))) { // (moves this phone had already were checked when they came)
+      const id = (r0 && r0.ids[X]) || m.i[X], sg = m.sg[X], idx = lastOf(got, X);
+      if (!id || !sg || sg[0] !== idx || (r0 && r0.ids[X] && m.i[X] && !same(r0.ids[X], m.i[X]))) { problem = 'That link isn\'t signed by the players in it.'; return redraw(); }
+      let ok = false;
+      try { ok = await crypto.subtle.verify(SIG, await crypto.subtle.importKey('raw', unb64(id[0]), ALG, false, ['verify']), unb64(sg[1]), enc.encode(sigText(got, X, idx, h, id))); } catch (e) {}
+      if (!ok) { problem = 'That link was changed after ' + nameOf(X) + ' sent it.'; return redraw(); }
+    }
+    if (r0) {
+      if (r0.game !== m.g || r0.seed !== m.s || r0.seats !== m.n) { problem = 'That link doesn\'t match the game on this phone.'; return redraw(); }
+      const n = Math.min(r0.events.length, m.e.length);
+      for (let i = 0; i < n; i++) if (!same(r0.events[i], m.e[i])) { problem = 'That link and this phone disagree from move ' + (i + 1) + ' on (two moves made at once?). Ask for the latest link.'; return redraw(); }
+      if (m.e.slice(r0.events.length).some((e) => e[0] === r0.me)) { problem = 'That link has moves in your name that this phone didn\'t make.'; return redraw(); }
+      const r = { ...r0, events: m.e.length > r0.events.length ? m.e : r0.events, ids: { ...m.i, ...r0.ids }, sig: { ...r0.sig }, open: { ...m.o, ...r0.open } };
+      for (const X of Object.keys(m.o)) if (+X !== r.me && r0.open[X] && (r0.checks || {})[X] !== 'ok') r.open[X] = m.o[X]; // an opening that didn't check out gives way to a newer one
+      for (const X of Object.keys(m.sg)) if (+X !== r.me && (!r.sig[X] || r.sig[X][0] <= m.sg[X][0])) r.sig[X] = m.sg[X];
+      const { bad } = replay(r);
+      if (bad >= 0) { problem = 'Move ' + (bad + 1) + ' in that link breaks the rules, so this phone keeps its own game.'; rebuild(r0); return; }
+      preview = null; rec = r; save(r); rebuild(r);
+    } else {
+      // A phone that doesn't hold this table yet: show it, and offer the seat the game waits for to whoever that is.
+      const r = { ...got, rules: m.r, me: -1, mine: {} };
+      const { bad } = replay(r);
+      if (bad >= 0) { problem = 'Move ' + (bad + 1) + ' in that link breaks the rules.'; return redraw(); }
+      preview = r; rec = null; rebuild(r);
+      const x = waitsFor(), kinds = T.rules.seating(T.state) || [];
+      preview.claim = x >= 0 && !r.ids[x] && kinds[x] === 'mail' ? x : null;
+      preview.foreign = x >= 0 && preview.claim == null ? x : null;
+      T.emit('seats');
+    }
+    if (T.over()) await finish(preview || rec);
+    prepare();
+  }
+  async function claim() {
+    const p = preview; if (!p || p.claim == null) return;
+    const r = { id: p.id, game: p.game, rules: p.rules, seed: p.seed, seats: p.seats, me: p.claim, events: p.events, mine: {}, ids: { ...p.ids }, sig: { ...p.sig }, open: { ...p.open }, sentLen: -1 };
+    await keys(r); preview = null; rec = r; save(r); rebuild(r); prepare();
+  }
+  const queue = (() => { let chain = Promise.resolve(); return (fn) => (chain = chain.then(fn).catch((e) => { console.error('mail', e); problem = 'Something went wrong with the link: ' + (e.message || e); redraw(); })); })();
+  const redraw = () => { if (ST.redraw) ST.redraw(); };
+
+  // A link shown on a phone without a seat stays shown until this phone starts something else.
+  const pv = () => { if (preview && (!T.game || preview.seed !== T.seed || preview.game !== T.game.id)) preview = null; return preview; };
+  // Seats on this phone: its own player plays here; every other player here or by text plays from their own phone.
+  ST.seatsHere = (want) => {
+    const me = pv() ? -1 : cur() ? rec.me : null;
+    return me == null ? want : want.map((k, i) => (i === me ? 'local' : k === 'local' || k === 'mail' ? 'mail' : k));
+  };
+  T.on('change', () => queue(sync));
+  T.on('game', () => { preview = null; ready = null; });
+  const arrived = () => { const h = location.hash; if (!/^#m1\./.test(h)) return false; history.replaceState(null, '', here()); queue(() => take(h.slice(4))); return true; };
+  T.on('boot', () => { Promise.resolve(ST.landing).then(() => { if (!arrived()) { const r = cur(); if (r) queue(() => { rebuild(r); if (T.over()) return finish(r).then(prepare); prepare(); }); } }); });
+  addEventListener('hashchange', arrived);
+  // Another tab of this page moved on this table: follow it.
+  addEventListener('storage', (e) => { if (rec && e.key === KEY(rec.id) && e.newValue) queue(() => { const r = load(rec.id); if (r && r.events.length !== rec.events.length) { rec = r; rebuild(r); prepare(); } }); });
+
+  ST.mail = {
+    // For the game's view: everything it needs to show a table by text.
+    info() {
+      const p = pv(), r = p || cur(); if (!r) return problem ? { on: false, problem, note } : null;
+      const o = owed(p ? null : r);
+      return { on: true, me: r.me, claim: p ? p.claim : null, foreign: p ? p.foreign : null, waits: waitsFor(), canShare: !!navigator.share,
+        to: o ? o.to : [], toNames: o ? o.to.map(nameOf) : [], send: !!(o && o.fresh), owed: !!o, text: ready && o ? ready.text : null, url: ready && o ? ready.url : null, full: ready && o ? ready.full : null,
+        checks: r.checks || {}, problem, note, news: T.state && T.rules.news ? T.rules.news(T.state) : null };
+    },
+    claim: () => queue(claim), share, copy,
+  };
 });
 
 // Module: the system's side of the agent-pause menu. The menu itself belongs to the game (its menu.js, see AGENTS.md, "The pause menu"):
@@ -1452,12 +1896,22 @@ ST.add('menu-host', (ST) => {
     },
     resume() {
       if (!ST.menuOpen) return; ST.menuOpen = false;
-      if (pausedIt) { pausedIt = false; if (!T.over() && !T.loading) T.resume(); } // after a change, T.resume counts 3, 2, 1 first
+      if (pausedIt) { pausedIt = false; if (!T.over() && !T.loading && !ST.holdPause) T.resume(); } // after a change, T.resume counts 3, 2, 1 first; an item that opens its own panel (ST.holdPause) keeps the game paused
       ST.redraw();
     },
     game: () => (ST.remote && ST.remoteGame ? { id: ST.remoteGame.id, name: ST.remoteGame.name } : { id: T.game.id, name: T.game.name }),
     status: () => { const s = ST.statusText ? ST.statusText() : ''; return /^(Playing|Paused)$/.test(s) ? '' : s; }, // whose turn, who won; nothing for a running clock
     get guest() { return !!ST.remote; },
+    // A game's own menu can make a move (a puzzle's Type menu) and see what its screen sees. The move goes in even with
+    // the menu open; the view's own sends wait while it is open.
+    send: (move) => { if (ST.remote) return ST.remote.send(move); const seat = ST.route ? ST.route(move, 0) : 0; if (seat != null) T.send(seat, move); },
+    gate: (g) => (ST.gate ? ST.gate(g) : false), // a replica's menu taking something on its way: close the menu first, then this
+    asked: (id) => (ST.asked ? ST.asked(id) : false), // a gate already asked for on this device (until its part lands)
+    // The games on this page (a shelf of several), and switching to one: a collection's own menu (a replica's Puzzle list)
+    // lists them. Close the menu first, then play(id). A guest plays the host's game, so a guest sees none.
+    games: () => (ST.remote ? [] : Object.values(ST.games).map((g) => ({ id: g.id, name: g.name, now: !!T.game && g.id === T.game.id }))),
+    play: (id) => { if (!ST.remote && ST.games[id]) ST.play(id); },
+    look: () => (ST.remote ? (ST.remote.picture() || {}).obs : T.state ? T.observe(ST.viewSeat ? ST.viewSeat() : 0) : null),
     items: () => ST.menu.filter((m) => !m.when || m.when()).map((m) => ({ label: m.label, sub: m.sub ? m.sub() : '', run: m.run })),
     chat: {
       who: () => (ST.chatWho ? ST.chatWho() : null), // null: nobody can answer here, so the menu shows no chat
@@ -1492,12 +1946,13 @@ ST.add('menu-host', (ST) => {
     if (menu && menu.unmount) try { menu.unmount(); } catch (e) { console.error('menu unmount', e); }
     menu = null; layer.innerHTML = ''; for (const s of Object.values(subs)) s.clear();
     menuSrc = src;
-    const canon = window.GAMES.canonMenu;
-    try { menu = Core.compileMenu(src || canon, T.pieces); menu.mount(layer, api); }
+    // The canonical menu leans on shared pieces (its chat workings): the page carries those for it, whatever the game lists.
+    const canon = window.GAMES.canonMenu, spare = () => Core.compilePieces(window.GAMES.canonPieces || {});
+    try { menu = Core.compileMenu(src || canon, src ? T.pieces : { ...spare(), ...T.pieces }); menu.mount(layer, api); }
     catch (e) {
       console.error('menu', e);
       layer.innerHTML = ''; for (const s of Object.values(subs)) s.clear();
-      menu = Core.compileMenu(canon, {}); menu.mount(layer, api);
+      menu = Core.compileMenu(canon, spare()); menu.mount(layer, api);
       if (src) ST.say("This game's pause menu didn't load (" + e.message + '), so the spare one is standing in. Ask Claude to fix it.');
     }
   };
@@ -1514,7 +1969,7 @@ ST.add('menu-host', (ST) => {
     const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:-10000px;top:0;width:420px;height:600px';
     document.body.append(box);
     let paused = 0, m = null;
-    const stub = { pause: () => paused++, resume() {}, game: () => ({ id: T.game.id, name: T.game.name }), status: () => 'Your turn', guest: false,
+    const stub = { pause: () => paused++, resume() {}, send() {}, gate() {}, look: () => null, game: () => ({ id: T.game.id, name: T.game.name }), status: () => 'Your turn', guest: false,
       items: () => [{ label: 'New game', sub: '', run() {} }], chat: { who: () => ({ name: 'Claude', line: '' }), send() {}, lines: () => [{ id: 'x', from: 'claude', text: 'Hello' }], busy: () => false, working: () => false, answer() {} },
       on: () => () => {} };
     try {
@@ -1530,28 +1985,23 @@ ST.add('menu-host', (ST) => {
 });
 
 // Module: agent chat. The talking half of each game's agent-pause menu: who can answer here, and where an ask goes.
-// The game's menu shows the chat only when ST.chatWho() names someone. Three ways someone can answer:
-//   an agent driving this page in a browser (it attaches through window.smallTable.agent),
-//   Claude Code (an artifact comment wakes the thread linked to this artifact), or Claude in this page.
-// Plain browser with no agent attached: nobody, so no chat.
-// It hands Claude the player's words, the context (this game's files, the shelf, the conversation so far)
-// and the levers, and gets out of the way. Claude looks, changes, asks and offers through the levers.
+// The game's menu shows the chat only when ST.chatWho() names someone. Two ways someone can answer:
+//   an agent driving this page in a browser (it attaches through window.smallTable.agent), or
+//   Claude Code (an artifact comment wakes the thread linked to this artifact; its change comes back as a republished page).
+// Plain browser with no agent attached: nobody, so no chat. The page itself changes no game: its own Claude only plays.
 ST.add('agent-chat', (ST) => {
   const T = ST.table;
-  let busy = false, pageWorking = false; const pending = {}; // pending[game] = when an ask went to Claude Code
+  let busy = false; const pending = {}; // pending[game] = when an ask went to Claude Code
   const setBusy = (b) => { busy = b; ST.menuUpdate && ST.menuUpdate(); };
   ST.chatBusy = () => busy;
-  // Claude is working on an ask: in this page, or in the Claude Code thread until its change arrives (or 20 minutes pass).
+  // Claude Code is working on an ask until its change arrives (the republished page reloads this one) or 20 minutes pass.
   // The menu's icon shows it, and the player can resume and keep playing meanwhile.
-  ST.chatWorking = () => pageWorking || Object.values(pending).some((at) => Date.now() - at < 20 * 60e3);
-  ST.threadDone = (game) => { delete pending[game]; if (ST.work) ST.work(null); ST.menuUpdate && ST.menuUpdate(); };
-  // Where an ask goes. 'thread': posted as a comment to the Claude Code thread linked to this artifact, which keeps
-  // working if the page closes and sends the change back through the store's port (applied now, or next time the page opens).
-  // 'page': Claude in this page (fast, but closing the page stops it). The thread is the default when it can be reached.
-  let route = 'thread', comments = null, threadOk = false;
-  try { route = localStorage.getItem('st.route') || 'thread'; } catch (e) {}
+  ST.chatWorking = () => Object.values(pending).some((at) => Date.now() - at < 20 * 60e3);
+  // An ask goes to the Claude Code thread linked to this artifact, posted as a comment. The thread keeps working if the
+  // page closes, and its change arrives as a republished page (one road: modules/files.js lands it).
+  let comments = null, threadOk = false;
   const show = () => ST.menuUpdate && ST.menuUpdate();
-  const useThread = () => threadOk && (route === 'thread' || !ST.abilities.claude);
+  const useThread = () => threadOk;
 
   // An agent driving this page in a browser (Claude in Chrome, Claude's own browser) can attach and answer the chat.
   // It reads asks with next() or asks(), answers with smallTable.say / ask_player, and changes the game with the levers.
@@ -1579,15 +2029,17 @@ ST.add('agent-chat', (ST) => {
     if (ST.remote) return null;
     if (agentHere()) return { name: agent.name, line: 'Driving this page from your browser.', placeholder: 'Ask ' + agent.name + ' for any change' };
     if (useThread()) return { name: 'Claude Code', line: 'Keeps working if you close the page; the change lands here when it is ready.', placeholder: 'Ask Claude Code for any change' };
-    if (ST.abilities.claude) return { name: 'Claude', line: 'Claude in this page: quick, but stops if you close it.', placeholder: 'Ask Claude for any change' };
     return null;
   };
-  ST.chatSend = (text) => {
-    text = String(text || '').trim(); if (!text || busy || !ST.chatWho()) return;
+  // Returns what happened, for a caller that waits (a replica's gate card): {ok} or {ok: false, why}.
+  ST.chatSend = async (text) => {
+    text = String(text || '').trim(); if (!text) return { ok: false, why: 'nothing to send' };
+    if (busy) return { ok: false, why: 'another ask is still on its way' };
+    if (!ST.chatWho()) return { ok: false, why: 'nobody can be asked from this page' };
     ST.say(text, true);
-    if (agentHere()) return toAgent(text);
+    if (agentHere()) { await toAgent(text); return { ok: true }; }
     if (useThread()) return toThread(text);
-    return ST.change(text);
+    return { ok: false, why: 'nobody can be asked from this page' };
   };
   async function checkThread() {
     let ok = false;
@@ -1606,72 +2058,26 @@ ST.add('agent-chat', (ST) => {
       // Called straight from the menu's Ask, so it counts as the player's own gesture.
       const anchor = await comments.anchorFor(document.querySelector('#stage'));
       const g = T.game;
+      // The moment in play rides along when it is small (a turn game's state often is), so Claude Code can see what the player sees.
+      // A bigger one is in the page's store (files.js mirrors it there): the note says where, so Claude Code reads it there.
+      let moment = ''; try { const m = JSON.stringify(T.state); if (m && m.length <= 2400) moment = '\n\nThe moment in play (state): ' + m; else if (m) moment = '\n\nThe moment in play is too big to ride here (' + Math.round(m.length / 1024) + ' KB): read it from the page\'s store, moments/' + g.id + '.'; } catch (e) {}
       const msg = document.title + ' ask, game "' + g.name + '" (id ' + g.id + '): ' + text +
-        '\n\n(Sent from the game\'s pause menu. Make the change in the game files, then write it to the page store\'s port collection so the table applies it, now or when it next opens.)';
+        '\n\n(Sent from the game\'s pause menu. Make the change in the game files and republish the page: the open game lands it.)' + moment;
       await comments.sendToClaude({ anchor, text: msg.slice(0, 3900) });
       ST.note('Kyle', text); ST.note('page', 'Sent to Claude Code'); pending[g.id] = Date.now();
       ST.say('Sent to Claude Code. Keep playing, or close the page: the change lands here when it is ready, even if that is next time you open it.', false, 'table');
+      setBusy(false); return { ok: true };
     } catch (e) {
       const c = e && e.code;
       if (c === 'claude_unavailable' || c === 'unavailable' || c === 'not_granted' || c === 'forbidden') {
         threadOk = false; show();
-        if (ST.abilities.claude) { ST.say("Claude Code can't be reached right now, so Claude in the page will take this one."); setBusy(false); return ST.change(text); }
         ST.say("Claude Code can't be reached right now. Try again in a bit.");
       } else if (c === 'consent_required') ST.say('Not sent: the page needs your OK to post a comment as you. Ask again and allow it.');
       else if (c === 'rate_limited') ST.say('Too many asks just now. Try again in a minute.');
       else ST.say('Could not send that to Claude Code: ' + ((e && e.message) || c || e) + '.');
+      setBusy(false);
+      return { ok: false, why: c === 'consent_required' ? 'the page needs your OK to post a comment as you' : c === 'rate_limited' ? 'too many asks just now, try again in a minute' : /unavailable|not_granted|forbidden/.test(c || '') ? "Claude Code can't be reached right now" : 'it could not be sent (' + ((e && e.message) || c || e) + ')' };
     }
-    setBusy(false);
-  }
-  ST.menu.push({ label: 'Asks go to', sub: () => (route === 'thread' ? 'Claude Code: keeps working if you close the page' : 'Claude in this page: faster, stops if you close it'),
-    when: () => !ST.remote && threadOk && !!ST.abilities.claude, run: () => {
-      route = route === 'thread' ? 'page' : 'thread'; try { localStorage.setItem('st.route', route); } catch (e) {}
-      show(); ST.say(route === 'thread' ? 'Asks now go to Claude Code.' : 'Asks now go to Claude in this page.');
-    } });
-
-  ST.change = async (request) => {
-    const sample = ST.cap.sample; if (!sample || busy) return;
-    setBusy(true); pageWorking = true; ST.menuUpdate && ST.menuUpdate();
-    const ctx = prompt(request); ST.note('Kyle', request);
-    if (ST.work) ST.work('Claude is on it. You can resume and keep playing.');
-    try {
-      const r = await sample(ctx, { modelTier: 'complex', cache: false, tools: ST.tools() });
-      const line = (r.text || '').trim().split('\n').filter(Boolean).pop();
-      if (line) { ST.note('Claude', line); ST.say(line, false, 'claude'); }
-    } catch (e) { ST.say(e.code === 'rate_limited' ? 'Too many asks just now. Try again in a minute.' : "Claude couldn't be reached: " + (e.message || e.code)); }
-    pageWorking = false; if (ST.work) ST.work(null); if (T.loading) T.setLoading(null);
-    setBusy(false);
-  };
-
-  const small = (g) => Object.values(g.files).reduce((n, s) => n + s.length, 0) < 16000; // whole files inline only for small games
-  function prompt(request) {
-    const g = T.game, others = Object.values(ST.games).filter((x) => x.id !== g.id);
-    const chat = ST.chat().slice(-20).map((c) => c.who + ': ' + c.text).join('\n');
-    return `You are Claude at a small games table in a web page. A player typed a request into the page while playing. Do what they asked, using your tools.
-
-HOW GAMES WORK. A game is a folder of as many files as it needs. Each .js file is the BODY of a function that receives \`pieces\` and returns a value. rules.js, view.js and menu.js are the entry points; any other file reaches them as pieces['its/path'] (a .json file parsed, a .js file's returned value, other text as is). Looks files are view.js, menu.js and anything under looks/; rules.js never sees looks files. Most games are just these three files; when a file gets big, split out a content table (fish, lures, levels, tuning numbers) or a part of the view so this change and later ones stay small. Keep each file's first line a short comment saying what it holds, and data files one record per line: that is how anyone finds their way around the game.
-- rules.js returns {meta, setup(seed, seats), legal(state, seat), step(state, inputs, ctx), observe(state, seat), isOver(state), invariants(state), migrate?(oldState)}. State is plain JSON; step gets a copy and [{seat, input}]; randomness only from ctx.rng() or ctx.int(n). Never Math.random, Date, timers, network, window or document in rules. observe returns what one seat sees.
-- view.js returns {inputs, keys?, fill?, mount(el, api), render(obs, info), unmount?(), text?(obs)}. It draws observe() output and sends inputs with api.send(input). inputs lists every input its buttons, keys or gestures can send. keys maps a key name to [localSeatIndex, input]. info = {seat, canAct, isHost, over, names, status}; status is the table's line ("Red to play (you)", "Paused", who won) and the view shows it where it suits the game, because the page has no bar. The view writes its own CSS into el. On phones, touch targets of 44px or more.
-- menu.js is the game's own agent-pause menu: returns {mount(el, api), unmount?(), open?(), close?()}. It draws an always-visible icon (44px or more, placed where it gets in this game's way least) and, when pressed, a menu that calls api.pause() on open and api.resume() on close. Inside: a Resume button; the chat when api.chat.who() names someone (api.chat.lines(), api.chat.send(text), api.chat.answer(id, i) for a question's options, api.chat.busy()); the table's items (api.items(): {label, sub, run}). api.on('line' | 'update' | 'close', fn) returns an unsubscribe; open the menu when a line has options (a question waits on it). api.game(), api.status(), api.guest. Every game starts from a copy of the canonical menu and changes its LOOK (corner, colours, font) to fit the game. It is part of the looks. Keep it working: if it breaks, a spare menu stands in.
-- scenarios.json: a JSON array of {name, state?, steps: [[{seat, input}], ...], expect: {over: {winner} or null, state: {"path": value}}}. When the player makes a judgement call about the rules, pin it with a scenario.
-
-CHANGES go through propose_change, which runs the checks before anything goes live; a failure keeps the old version running and tells you what failed, so fix it and try again.
-- Scope looks: how it looks or is controlled. Change view.js or menu.js; rules.js only to add read-only fields to observe(). Behaviour must stay identical or the check refuses it.
-- Scope rules: how the game plays. Add migrate(oldState) so the game in progress carries on with everything where it is, and real invariants for the new rule.
-- Make the smallest change that fully does what they asked; when unsure, the smaller scope.
-- For a small change to a big file, send edits (exact old text and its replacement) instead of the whole file.
-- Use ask_player only for a judgement call that changes how the game plays, or for an offer; ask about the game, never about where something is in the code (look for it). While you work, status shows one short line in game words ("Looking at the fish…"). The player may resume and keep playing while you work, so the game's state can move on; your change goes live when it passes the checks.
-- Related games: if the same change would suit another game (same inputs, a shared piece, a fork), you may offer it once with ask_player. Do not offer a game you just changed back to the one it came from, and never offer what the conversation shows was already offered or declined. If they accept, read that game and propose the change there.
-- End with ONE short line in game words for the players, naming what you touched (for example "Looks only: added an arrow pad."). No code, no markdown.
-
-THE TABLE NOW: ${g.name} (id ${g.id}${g.parent ? ', house rules of ' + g.parent : ''}). Other games on the shelf: ${others.map((x) => x.name + ' (' + x.id + (x.parent ? ', forked from ' + x.parent : '') + ')').join(', ') || 'none'}. Use list_games, list_files and read_file for more.
-${small(g) ? Object.entries(g.files).filter(([n]) => n !== 'cartridge.json').map(([n, s]) => '\nCURRENT ' + n + ':\n' + s).join('\n')
-  : '\nThis game is too big to show whole. Its files, each with an outline worked out from the file itself (line numbers first):\n' + Object.entries(g.files).map(([n, s]) => '\n' + n + ' (' + Math.round(s.length / 1024) + ' KB, ' + s.split('\n').length + ' lines)\n' + (ST.outline ? ST.outline(n, s, n.endsWith('.json') ? 20 : 60).map((l) => '  ' + l).join('\n') : '')).join('\n') + '\n\nRead only the parts you need with read_file (several ranges in one call) and search_files, then change it with propose_change edits.'}
-${T.state ? '\nGAME IN PROGRESS (state): ' + JSON.stringify(T.state).slice(0, 2500) + '\n' : ''}
-CONVERSATION AT THIS TABLE SO FAR (oldest first):
-${chat || '(nothing yet)'}
-
-THE PLAYER JUST ASKED: "${request}"`;
   }
 });
 
@@ -1683,22 +2089,38 @@ ST.add('host', (ST) => {
   let room = null, mode = null, code = null, roomId = null, invitedAt = 0, seatedSaid = false, beat = 0;
   const guests = new Map(); // id -> {name, agent}
   const CHUNK = 3000, parts = {};
-  // One small wire over any room: absolute messages, split into parts when a room caps message size.
+  // One small wire over any room: absolute messages, split into parts when a room caps message size. A big message
+  // (a large game's picture) goes gzipped where the browser can, so it takes a few parts, not dozens; sends and hearings
+  // keep their order, though packing and unpacking wait on the browser.
+  const zip = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+  const pipe = async (str, Stream, kind) => new Response(new Blob([str]).stream().pipeThrough(new Stream(kind))).arrayBuffer();
+  const toB64 = (buf) => { const b = new Uint8Array(buf); let out = ''; for (let i = 0; i < b.length; i += 0x8000) out += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(out); };
+  const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  let sending = Promise.resolve(), hearing = Promise.resolve();
   function send(msg) {
     if (!room) return;
-    const s = JSON.stringify(msg);
-    if (s.length <= CHUNK) return room.emit('tbl', msg).catch(() => {});
-    const id = Math.random().toString(36).slice(2, 8), n = Math.ceil(s.length / CHUNK);
-    for (let i = 0; i < n; i++) room.emit('tbl', { t: 'part', id, i, n, s: s.slice(i * CHUNK, (i + 1) * CHUNK) }).catch(() => {});
+    const r = room;
+    sending = sending.then(async () => {
+      let s = JSON.stringify(msg), z = 0;
+      if (s.length <= CHUNK) return r.emit('tbl', msg).catch(() => {});
+      if (zip) try { s = toB64(await pipe(s, CompressionStream, 'gzip')); z = 1; } catch (e) { s = JSON.stringify(msg); z = 0; }
+      const id = Math.random().toString(36).slice(2, 8), n = Math.ceil(s.length / CHUNK);
+      for (let i = 0; i < n; i++) r.emit('tbl', { t: 'part', id, i, n, z, s: s.slice(i * CHUNK, (i + 1) * CHUNK) }).catch(() => {});
+    }).catch(() => {});
   }
   function hear(ev) {
     // Skip only this page's own echo. isMe is true for ANY page of the same account (Kyle's phone joining Kyle's laptop).
-    if (ev.sameTab || (ev.sameTab === undefined && ev.isMe)) return; let m = ev.data;
-    if (m.t === 'part') {
-      const p = (parts[m.id] ||= { n: m.n, got: 0, s: [] }); if (p.s[m.i] == null) { p.s[m.i] = m.s; p.got++; }
-      if (p.got < p.n) return; delete parts[m.id]; m = JSON.parse(p.s.join(''));
-    }
-    (mode === 'host' ? hostHears : guestHears)(m, ev);
+    if (ev.sameTab || (ev.sameTab === undefined && ev.isMe)) return; const m = ev.data;
+    hearing = hearing.then(async () => {
+      let msg = m;
+      if (m.t === 'part') {
+        const p = (parts[m.id] ||= { n: m.n, got: 0, s: [] }); if (p.s[m.i] == null) { p.s[m.i] = m.s; p.got++; }
+        if (p.got < p.n) return; delete parts[m.id];
+        const whole = p.s.join('');
+        msg = JSON.parse(m.z ? new TextDecoder().decode(await pipe(fromB64(whole), DecompressionStream, 'gzip')) : whole);
+      }
+      (mode === 'host' ? hostHears : guestHears)(msg, ev);
+    }).catch((e) => console.warn('table message', e));
   }
   const code4 = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join('');
   const linkFor = (rid, c) => (rid === 'c' && window.GAMES.url ? window.GAMES.url : location.origin + location.pathname + location.search) + '#join-' + rid + '-' + c;
@@ -1720,6 +2142,7 @@ ST.add('host', (ST) => {
   function seatGuest(id) {
     const g = guests.get(id);
     let k = T.seats.findIndex((s) => s.kind === 'remote' && s.peer === id);
+    if (k < 0) k = T.seats.findIndex((s) => s.kind !== 'remote' && s.kind !== 'local' && s.was === id); // back after dropping out: their own seat, if nobody took it
     if (k < 0) k = T.seats.findIndex((s) => s.kind === 'open');
     if (k < 0) k = T.seats.findIndex((s) => s.kind === 'bot');
     if (k < 0) return -1;
@@ -1727,11 +2150,15 @@ ST.add('host', (ST) => {
     return k;
   }
   // The game's other files the view may use (tables, looks parts), so a guest's screen draws like the host's. Never rules.js or scenarios.
-  const extra = () => Object.fromEntries(Object.entries(T.game.files).filter(([f]) => !Core.ENTRY.includes(f)));
+  // A guest whose own page carries the very same files (the same build of the same game) says so and is sent none.
+  const extraOf = (g) => Object.fromEntries(Object.entries(g.files).filter(([f]) => !Core.ENTRY.includes(f)));
+  const keyOf = (g) => (g ? Core.fp(JSON.stringify(extraOf(g))) : null);
+  const extra = () => extraOf(T.game);
   const usePieces = (files) => { if (files) try { T.pieces = Core.ownPieces(files, 'all', T.shared); } catch (e) { console.warn('guest pieces', e); } };
   function welcome(id) {
     const k = T.seats.findIndex((s) => s.kind === 'remote' && s.peer === id);
-    send({ t: 'welcome', to: id, seat: k, game: { id: T.game.id, name: T.game.name, view: T.game.files['view.js'], menu: T.game.files['menu.js'] || null, extra: extra(), clock: T.rules.meta.clock }, names: T.seats.map((s) => s.name) });
+    const g = guests.get(id), key = keyOf(T.game), same = !!g && g.has[T.game.id] === key;
+    send({ t: 'welcome', to: id, seat: k, game: { id: T.game.id, name: T.game.name, view: T.game.files['view.js'], menu: T.game.files['menu.js'] || null, extra: same ? null : extra(), own: same ? key : null, clock: T.rules.meta.clock }, names: T.seats.map((s) => s.name) });
   }
   // A guest who leaves (says bye, drops out of the room, or goes quiet for 7 s) gives their seat back to the computer,
   // and the host is told: a running game stops behind its pick-up button, so nobody loses a point to an empty seat.
@@ -1742,7 +2169,7 @@ ST.add('host', (ST) => {
     if (k < 0) return;
     const who = (g && g.name) || T.seats[k].nick || 'Your guest', seat = T.seats[k].name;
     const then = T.rules.meta.emptySeat || 'The computer plays ' + seat; // a game may say what an empty seat means for it (meta.emptySeat)
-    Object.assign(T.seats[k], { kind: 'bot', peer: null, nick: null, agent: false, fresh: true });
+    Object.assign(T.seats[k], { kind: 'bot', peer: null, nick: null, agent: false, fresh: true, was: id });
     seatedSaid = false;
     ST.say(who + (how === 'quiet' ? ' stopped answering' : ' left the table') + '. ' + then + '. They can rejoin with the same link.');
     if (T.rules.meta.clock === 'tick' && !T.over() && T.timer) { T.pause(); T.changedWhilePaused = true; T.pickup = who + ' left. ' + then + '. Tap to go on (3, 2, 1)'; }
@@ -1758,7 +2185,7 @@ ST.add('host', (ST) => {
   // shared as a Viewer can't send messages, but can play this way. {g: {id, name, seq, input, at}}; at bumps every 2 s.
   function fromPresence(p) {
     const g = p.presence && p.presence.g; if (!g || !g.id || typeof g.id !== 'string') return;
-    if (!guests.has(g.id)) hostHears({ t: 'hello', id: g.id, name: g.name }, p);
+    if (!guests.has(g.id)) hostHears({ t: 'hello', id: g.id, name: g.name, has: g.has }, p);
     else hostHears({ t: 'here', id: g.id }, p);
     const k = T.seats.findIndex((s) => s.kind === 'remote' && s.peer === g.id);
     if (k >= 0 && g.seq && g.input != null) hostHears({ t: 'in', id: g.id, seat: k, input: g.input, seq: g.seq }, p);
@@ -1768,7 +2195,7 @@ ST.add('host', (ST) => {
     if (m.t === 'bye') return gone(m.id, 'left');
     if (m.t === 'hello') {
       const had = guests.get(m.id);
-      guests.set(m.id, { name: String(m.name || 'Guest').slice(0, 24), agent: !!m.agent, seen: Date.now(), peer: (ev && ev.peer) || had?.peer, lastSeq: had?.lastSeq || 0 });
+      guests.set(m.id, { name: String(m.name || 'Guest').slice(0, 24), agent: !!m.agent, seen: Date.now(), peer: (ev && ev.peer) || had?.peer, lastSeq: had?.lastSeq || 0, has: m.has && typeof m.has === 'object' ? m.has : {} });
       const k = seatGuest(m.id); welcome(m.id); T.emit('change');
       if (k >= 0 && T.seats[k].fresh !== false) { T.seats[k].fresh = false; ST.say(guests.get(m.id).name + (m.agent ? ' (an agent)' : '') + ' sat down as ' + T.seats[k].name + '.'); }
       if (!seatedSaid && !T.seats.some((s) => s.kind === 'open' || s.kind === 'bot')) { seatedSaid = true; ST.say('Everyone is seated, ' + Math.round((Date.now() - invitedAt) / 1000) + ' s after the invite.'); }
@@ -1782,12 +2209,12 @@ ST.add('host', (ST) => {
   let obsT = 0;
   function sendObs() {
     if (mode !== 'host') return;
-    const over = T.over(), seats = {}, legal = {}, canAct = {};
-    T.seats.forEach((s, k) => { if (s.kind === 'remote') { seats[k] = T.observe(k); legal[k] = T.legal(k); canAct[k] = !over && !T.loading && legal[k].length > 0; } });
+    const over = T.over(), seats = {}, canAct = {};
+    T.seats.forEach((s, k) => { if (s.kind === 'remote') { seats[k] = T.observe(k); canAct[k] = !over && !T.loading && T.legal(k).length > 0; } });
     if (!Object.keys(seats).length) return;
     const turn = T.rules.meta.clock === 'turn' ? T.seats.findIndex((x, k) => T.legal(k).length) : -1;
     const status = over ? over.text : turn >= 0 ? T.seats[turn].name + ' to play' : T.paused ? 'Paused' : 'Playing';
-    send({ t: 'obs', tick: T.tick, seats, legal: T.rules.meta.clock === 'tick' ? undefined : legal, canAct, over, turn, status }); // a real-time game's guests never read the list: don't send it every tick
+    send({ t: 'obs', tick: T.tick, seats, canAct, over, turn, status }); // no list of legal moves: a guest's screen never read it, and the host checks each move
   }
   T.on('change', () => { if (mode === 'host' && !obsT) obsT = setTimeout(() => { obsT = 0; sendObs(); }, T.rules.meta.clock === 'tick' ? 0 : 30); });
   T.on('loading', (text) => mode === 'host' && send({ t: 'loading', text }));
@@ -1816,9 +2243,10 @@ ST.add('host', (ST) => {
       send: (input) => { seq++; lastIn = input; send({ t: 'in', id: me, seat, input, seq }); pres(); } };
     ST.menuUpdate?.(); document.querySelector('#stage').textContent = 'Joining table ' + c + '…';
     const name = (() => { try { return localStorage.getItem('st.name') || 'Guest'; } catch (e) { return 'Guest'; } })();
-    const hi = () => send({ t: 'hello', id: me, name });
+    const has = Object.fromEntries(Object.values(ST.games).map((g) => [g.id, keyOf(g)]));  // the games this page carries, by build
+    const hi = () => send({ t: 'hello', id: me, name, has });
     // Presence carries everything a guest says, for a guest the room won't let send messages (a Viewer on claude.ai).
-    const pres = () => room && room.presence && room.presence({ g: { id: me, name, seq, input: lastIn, at: Date.now() } }).catch(() => {});
+    const pres = () => room && room.presence && room.presence({ g: { id: me, name, has, seq, input: lastIn, at: Date.now() } }).catch(() => {});
     hi(); pres(); clearInterval(hello); hello = setInterval(() => { if (!heard || Date.now() - heard > 6000) hi(); else send({ t: 'here', id: me }); pres(); ST.redraw(); }, 2000);
     addEventListener('pagehide', () => send({ t: 'bye', id: me }));
     return true;
@@ -1827,7 +2255,9 @@ ST.add('host', (ST) => {
     heard = Date.now();
     if (m.t === 'welcome' && m.to === me) {
       seat = m.seat; names = m.names;
-      ST.remoteGame = { id: m.game.id, name: m.game.name }; usePieces(m.game.extra); ST.mountView(m.game.view); ST.mountMenu?.(m.game.menu);
+      ST.remoteGame = { id: m.game.id, name: m.game.name };
+      usePieces(m.game.own && ST.games[m.game.id] && keyOf(ST.games[m.game.id]) === m.game.own ? extraOf(ST.games[m.game.id]) : m.game.extra);
+      ST.mountView(m.game.view); ST.mountMenu?.(m.game.menu);
       last.status = seat < 0 ? 'The table is full' : 'You are ' + names[seat];
     } else if (m.t === 'obs' && seat >= 0 && m.seats[seat]) {
       last = { obs: m.seats[seat], canAct: m.canAct[seat], status: m.turn === seat && !m.over ? 'Your turn (' + names[seat] + ')' : m.status, over: m.over }; ST.redraw();
@@ -1853,8 +2283,9 @@ ST.add('host', (ST) => {
     if (!room) return;
     const link = linkFor(roomId, code);
     ST.sheet('Table ' + code, '<p>Guests open this link, or scan it:</p><div id="qr"></div><p><code>' + ST.esc(link) + '</code></p><div class="row"><button class="ghost" id="copy">Copy link</button></div>' +
-      '<h3>Seats</h3>' + T.seats.map((s) => '<div class="row"><b style="min-width:80px">' + ST.esc(s.name) + '</b><span>' + ST.esc(s.kind === 'remote' ? s.nick + (s.agent ? ' (agent)' : '') : s.kind === 'local' ? 'you' : s.kind === 'bot' ? 'computer, until someone joins' : 'open') + '</span></div>').join('') +
-      '<p class="mute">Guests take the first open or computer seat. Only you change the rules.</p>', (el) => {
+      (T.rules.seating ? '<p class="mute">Guests sit down in the game as they join.</p>' // a game with its own lobby shows who is in
+      : '<h3>Seats</h3>' + T.seats.map((s) => '<div class="row"><b style="min-width:80px">' + ST.esc(s.name) + '</b><span>' + ST.esc(s.kind === 'remote' ? s.nick + (s.agent ? ' (agent)' : '') : s.kind === 'local' ? 'you' : s.kind === 'bot' ? 'computer, until someone joins' : 'open') + '</span></div>').join('') +
+      '<p class="mute">Guests take the first open or computer seat. Only you change the rules.</p>'), (el) => {
       el.querySelector('#copy').addEventListener('click', () => navigator.clipboard?.writeText(link).then(() => ST.say('Link copied.'), () => {}));
       qr(el.querySelector('#qr'), link);
     });
@@ -1884,9 +2315,9 @@ ST.add('host', (ST) => {
 });
 
 // Module: levers. One set of things an agent may do at this table, defined once.
-// Claude in the prompt line gets them as tools; Claude driving the page in a browser gets them on window.smallTable.
-// Every change still goes through the change port and its gate. The shell decides nothing about what to offer:
-// Claude gets the context (games, files, the conversation so far) and these levers, and decides.
+// An agent driving the page in a browser gets them on window.smallTable (and through WebMCP, modules/webmcp.js).
+// Every change still goes through the change port and its gate. A change made here lives in this page only: the folder is
+// the game, so it is gone on reload unless the agent copies the files out.
 ST.add('levers', (ST) => {
   const T = ST.table;
   // The conversation at this table, so Claude remembers what was asked, offered and declined.
@@ -1999,17 +2430,6 @@ ST.add('levers', (ST) => {
       execute: ({ game }) => { if (!ST.games[game]) throw new Error('no game ' + game); ST.play(game); return 'now playing ' + ST.games[game].name; } },
   ];
   ST.levers = levers;
-  // For Claude in the page: the levers as sample() tools, each call counted so one ask can't run away.
-  ST.tools = (limits = { propose_change: 8, ask_player: 3, switch_game: 2, read_file: 30, search_files: 30, status: 20 }) => {
-    const used = {};
-    return levers.map((l) => ({ name: l.name, description: l.description, inputSchema: l.inputSchema || { type: 'object', properties: {} },
-      execute: async (input) => {
-        used[l.name] = (used[l.name] || 0) + 1;
-        if (limits[l.name] && used[l.name] > limits[l.name]) throw new Error('limit reached for ' + l.name + ' in one ask');
-        const out = await l.execute(input || {}, 'Claude in the page');
-        return out;
-      } }));
-  };
   // For an agent driving the page in a browser: the same levers, plus a few reads.
   const api = { help: 'smallTable.<lever>(input): ' + levers.map((l) => l.name).join(', ') + '. Also .chat(), .observe(seat), .legal(seat), .send(seat, input), .on(event, fn), .openMenu(). propose_change returns the gate result. To answer the chat in the game\'s pause menu: smallTable.agent.attach("Claude"), then await smallTable.agent.next() for each ask.',
     agent: ST.agentBridge, openMenu: () => (ST.openMenu ? (ST.openMenu(), 'open') : 'no menu'),
@@ -2041,6 +2461,8 @@ ST.add('webmcp', (ST) => {
     return { seat: k, obs, text, over: T.over(), paused: T.paused, loading: T.loading || null, canAct: !T.over() && !T.loading && T.legal(k).length > 0 };
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, Math.max(0, Math.min(ms | 0, 10000))));
+  // At your own pace: run a paused real-time game for ms, then pause it again, so an agent can think as long as it likes between moves.
+  const slice = async (ms) => { if (guest() || T.rules.meta.clock !== 'tick') return wait(ms); if (T.paused && !ST.menuOpen && !T.loading) T.resume(); await wait(ms); if (!T.over()) T.pause(); };
   let told = false;
   const tell = () => { if (told) return; told = true; ST.say && ST.say('An agent is using this game through WebMCP.', false, 'table'); };
   const R = { readOnlyHint: true }, BIG = { consequentialHint: true };
@@ -2049,25 +2471,25 @@ ST.add('webmcp', (ST) => {
       description: "What is on this table: the game, its seats (who plays each: 'local' = this screen or you, 'bot' = the computer, 'remote' = a guest elsewhere, 'open'), the clock ('tick' = real time at tickHz, 'turn' = turn-based), whether it is paused or over, sample inputs the game's view sends, and whether this page is a guest at someone else's table. Start here.",
       execute: () => ({ game: T.game.id, name: T.game.name, clock: meta().clock, tickHz: meta().tickHz, seats: guest() ? null : T.seats.map((s, i) => ({ seat: i, name: s.name, plays: s.kind, nick: s.nick || undefined })),
         guest: guest() ? { seat: mySeat() } : false, paused: T.paused, over: guest() ? null : T.over(), hosting: ST.hosting ? { code: ST.hosting.code } : null, sampleInputs: sampleInputs(),
-        how: 'take_seat, then look and move. In a tick game the table keeps running between your calls: a move holds until you send another, so prefer moves that name a target over moves that steer.' }) },
+        how: 'take_seat, then look and move. In a tick game the table keeps running between your calls: a move holds until you send another, so prefer moves that name a target over moves that steer. Or play at your own pace: move with then_wait_ms and pause_after: true runs the game just that long and pauses it again, so it waits while you think.' }) },
     { name: 'look', annotations: R, inputSchema: { type: 'object', properties: { seat: { type: 'number', description: 'Which seat to look from. Default: your seat.' } } },
       description: 'What one seat sees right now (only what that seat may know), plus whether the game is over, paused, and whether that seat can act.',
       execute: ({ seat }) => look(seat) },
     { name: 'legal_moves', annotations: R, inputSchema: { type: 'object', properties: { seat: { type: 'number' } } },
       description: 'Every move the seat may make now, exactly as move takes it. Over the network only these are accepted.',
       execute: ({ seat }) => { if (guest()) return { seat: mySeat(), moves: sampleInputs(), note: 'A guest sees sample inputs; the host checks each move.' }; const k = seatOf(seat); return { seat: k, moves: T.legal(k) }; } },
-    { name: 'move', inputSchema: { type: 'object', properties: { seat: { type: 'number' }, input: { description: 'One move, as legal_moves lists it.' }, then_wait_ms: { type: 'number', description: 'Optional: wait this long (at most 10000) and return a fresh look.' } }, required: ['input'] },
+    { name: 'move', inputSchema: { type: 'object', properties: { seat: { type: 'number' }, input: { description: 'One move, as legal_moves lists it.' }, then_wait_ms: { type: 'number', description: 'Optional: wait this long (at most 10000) and return a fresh look.' }, pause_after: { type: 'boolean', description: 'With then_wait_ms in a real-time game: run the game only that long, then pause it again (play at your own pace). Not for a guest.' } }, required: ['input'] },
       description: 'Make one move for a seat this page plays (take_seat first if the computer has it). Starts a paused real-time game. Returns a fresh look.',
-      execute: async ({ seat, input, then_wait_ms }) => { tell();
+      execute: async ({ seat, input, then_wait_ms, pause_after }) => { tell();
         if (typeof input === 'string') { try { input = JSON.parse(input); } catch (e) {} }
         if (guest()) ST.remote.send(input);
         else { const k = seatOf(seat); if (T.seats[k].kind !== 'local') throw new Error(T.seats[k].name + ' is played by ' + T.seats[k].kind + '; take_seat first');
-          if (T.rules.meta.clock === 'tick' && T.paused && !ST.menuOpen && !T.loading) T.resume(); T.send(k, input); }
-        if (then_wait_ms) await wait(then_wait_ms);
+          if (T.rules.meta.clock === 'tick' && T.paused && !ST.menuOpen && !T.loading && !pause_after) T.resume(); T.send(k, input); }
+        if (then_wait_ms) await (pause_after ? slice(then_wait_ms) : wait(then_wait_ms));
         return look(seat); } },
-    { name: 'wait', annotations: R, inputSchema: { type: 'object', properties: { ms: { type: 'number', description: 'At most 10000.' }, seat: { type: 'number' } }, required: ['ms'] },
+    { name: 'wait', annotations: R, inputSchema: { type: 'object', properties: { ms: { type: 'number', description: 'At most 10000.' }, seat: { type: 'number' }, pause_after: { type: 'boolean', description: 'Real-time game: run it just this long, then pause it again.' } }, required: ['ms'] },
       description: 'Let the game run for a while (real-time games) or wait for the other player, then look again.',
-      execute: async ({ ms, seat }) => { await wait(ms); return look(seat); } },
+      execute: async ({ ms, seat, pause_after }) => { await (pause_after ? slice(ms) : wait(ms)); return look(seat); } },
     { name: 'take_seat', inputSchema: { type: 'object', properties: { seat: { type: 'number' }, who: { type: 'string', enum: ['me', 'computer'] } }, required: ['seat'] },
       description: "Play a seat yourself ('me', the default) or hand it to the computer. A seat a guest is playing can't be taken. Not for a guest page.",
       execute: ({ seat, who = 'me' }) => { tell(); if (guest()) throw new Error('a guest plays the seat the host gave it');
@@ -2098,6 +2520,244 @@ ST.add('webmcp', (ST) => {
     .then(() => { ST.webmcp.registered = true; }, (e) => { ST.webmcp.error = String(e && e.message || e); });
 });
 
-ST.start();</script>
+// Module: watch Claude play. On a page that can ask Claude (claude.ai's sample), the pause menu offers "Watch Claude play":
+// a model plays this screen's seat a few rounds, right here, while the player watches, then says what it noticed in the
+// menu's chat. First a small panel: the player's own instructions for how to play (the game's tips, view.tips, are the
+// placeholder) and which model (fast or smarter). It reads what the seat sees (the view's text() when there is one, else the
+// observation) and answers with a short plan: a few moves, each held for a moment. A real-time game runs the plan, then waits,
+// paused, while the model thinks again. It is told what ended its last round (with the picture of that moment) and what it
+// noted last time. It picks from the view's plain moves (view.inputs) when they are all legal, else from legal().
+// A tap, a key or opening the menu hands the game back to the player.
+// Each run is kept in the page's store (plays/<id>, owner only) so Claude Code can read it later.
+ST.add('autoplay', (ST) => {
+  const T = ST.table;
+  const ROUNDS = 3, PICK = { min: 120, max: 1200, usual: 400 }, PLAN = { steps: 4, total: 1800 };
+  const MODELS = { fast: { tier: 'quick', label: 'Fast' }, smart: { tier: 'default', label: 'Smarter' } };
+  const GENERIC = 'Play to do well, not just to stay safe for a moment. Think about what is coming, not only what is here. When something ends a round, work out why and avoid it next time.';
+  let run = null; // the run in progress: {steps, rounds, ends, ...}
+  const sampleOk = () => !!(ST.cap && ST.cap.sample);
+  const mine = () => T.seats.findIndex((s) => s.kind === 'local');
+  const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const gid = () => (T.game && T.game.id) || 'game';
+  ST.autoplay = false;
+
+  const view = () => { try { return Core.compileView(T.game.files['view.js'], T.pieces); } catch (e) { return null; } };
+  const tipsOf = () => { const v = view(); return (v && typeof v.tips === 'string' && v.tips.trim()) || GENERIC; };
+
+  // On screen while it plays: what the model is doing and why, and how to take over.
+  let cap = null, tag = null;
+  function styles() {
+    if (typeof document === 'undefined' || document.getElementById('ap-css')) return;
+    const css = document.createElement('style'); css.id = 'ap-css';
+    css.textContent = '#ap-cap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;max-width:min(92vw,520px);font:600 15px/1.3 system-ui,sans-serif;color:#fff;background:rgba(17,17,17,.88);border-radius:12px;padding:8px 12px;pointer-events:none}' +
+      '#ap-tag{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:40;font:700 12px/1.2 system-ui,sans-serif;color:#111;background:#fff;border:2px solid #111;border-radius:10px;padding:5px 9px;pointer-events:none;white-space:nowrap}' +
+      '#ap-cap:empty,#ap-tag:empty{display:none}' +
+      '#ap-set{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.6)}' +
+      '#ap-set .box{width:min(92vw,460px);background:#fff;color:#111;border:3px solid #111;border-radius:14px;padding:14px;font:15px/1.35 system-ui,sans-serif;box-shadow:0 6px 0 #111}' +
+      '#ap-set h3{margin:0 0 6px;font-size:17px}#ap-set p{margin:0 0 8px;color:#444;font-size:13px}' +
+      '#ap-set textarea{width:100%;box-sizing:border-box;min-height:160px;max-height:45vh;font:14px/1.35 system-ui,sans-serif;border:2px solid #111;border-radius:10px;padding:8px;resize:vertical}' +
+      '#ap-set .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}#ap-set .grow{flex:1}' +
+      '#ap-set button{font:700 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;cursor:pointer}' +
+      '#ap-set button.on,#ap-set button.go{background:#111;color:#fff}#ap-set .link{border:0;min-height:32px;padding:0;text-decoration:underline;font-weight:600;font-size:13px}';
+    document.head.append(css);
+  }
+  function show(text) {
+    if (typeof document === 'undefined') return;
+    if (!cap) { styles(); cap = document.createElement('div'); cap.id = 'ap-cap'; tag = document.createElement('div'); tag.id = 'ap-tag'; document.body.append(cap, tag); }
+    cap.textContent = text || '';
+  }
+  const label = (r) => { if (tag) tag.textContent = r ? 'Claude is playing · round ' + r + ' of ' + ROUNDS + ' · tap to take over' : ''; };
+
+  // Before it plays: how should Claude play (the player's words, the game's tips if left empty), and which model.
+  function setup() {
+    if (typeof document === 'undefined') return play({});
+    styles();
+    const tips = tipsOf(), saved = store.get('st.coach.' + gid(), ''), model0 = store.get('st.coachModel', 'fast');
+    const el = document.createElement('div'); el.id = 'ap-set';
+    el.innerHTML = '<div class="box" role="dialog" aria-label="Watch Claude play"><h3>Watch Claude play</h3>' +
+      '<p>How should Claude play? Leave it empty to use the tips shown.</p><textarea></textarea>' +
+      '<div class="row"><span>Model</span><button data-m="fast">Fast</button><button data-m="smart">Smarter</button><span class="grow"></span><button class="link" data-reset>Use the tips</button></div>' +
+      '<div class="row"><span class="grow"></span><button data-cancel>Cancel</button><button class="go" data-go>Play ' + ROUNDS + ' rounds</button></div></div>';
+    const ta = el.querySelector('textarea'); ta.placeholder = tips; ta.value = saved && saved !== tips ? saved : '';
+    let model = MODELS[model0] ? model0 : 'fast';
+    const marks = () => el.querySelectorAll('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === model));
+    marks();
+    ST.holdPause = true; if (T.rules.meta.clock === 'tick' && !T.paused) T.pause();
+    const done = (go) => {
+      el.remove(); removeEventListener('keydown', esc, true); ST.holdPause = false;
+      if (!go) { if (T.rules.meta.clock === 'tick' && !T.over()) { T.changedWhilePaused = true; T.pickup = 'Tap to go on (3, 2, 1)'; } ST.redraw && ST.redraw(); return; }
+      const coach = ta.value.trim(); store.set('st.coach.' + gid(), coach); store.set('st.coachModel', model);
+      play({ coach: coach || tips, own: !!coach, model });
+    };
+    const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
+    addEventListener('keydown', esc, true);
+    el.addEventListener('click', (e) => {
+      if (e.target === el) return done(false);
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.m) { model = b.dataset.m; marks(); }
+      else if (b.hasAttribute('data-reset')) { ta.value = ''; ta.focus(); }
+      else if (b.hasAttribute('data-cancel')) done(false);
+      else if (b.hasAttribute('data-go')) done(true);
+    });
+    document.body.append(el);
+    setTimeout(() => ta.focus(), 50);
+  }
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const picture = (seat) => {
+    const obs = T.observe(seat), v = view();
+    try { if (v && v.text) return v.text(obs); } catch (e) {}
+    return JSON.stringify(obs).slice(0, 6000);
+  };
+  // The moves offered: the view's plain moves when it lists them and they are all legal now, else every legal move.
+  const offered = (seat) => {
+    const legal = T.legal(seat), v = view(), plain = v && Array.isArray(v.inputs) ? v.inputs.filter((m) => m && typeof m === 'object') : [];
+    return plain.length && plain.every((m) => legal.some((l) => Core.same(l, m))) ? plain : legal;
+  };
+
+  async function decide(seat, ctx) {
+    const legal = T.legal(seat), moves = offered(seat), tick = T.rules.meta.clock === 'tick';
+    const prompt = 'You are playing the browser game "' + T.game.name + '" yourself, right now, while its owner watches. Play well, and notice what it is like to play.\n\n' +
+      'How to play (from the owner' + (ctx.own ? '' : '; the game\'s own tips') + '):\n' + ctx.coach + '\n\n' +
+      (ctx.memory ? 'Last time you played, you noted:\n' + ctx.memory + '\n\n' : '') +
+      (ctx.lastEnd ? 'Your last round ended: ' + ctx.lastEnd.text + '. This is what you saw just before; do not let it happen again:\n' + ctx.lastEnd.look + '\n\n' : '') +
+      'What you see now:\n' + picture(seat) + '\n\n' +
+      (ctx.recent.length ? 'What you just did (oldest first): ' + ctx.recent.map((r) => r.plan.map((x) => JSON.stringify(x.move) + (tick ? ' for ' + x.ms + ' ms' : '')).join(', ') + ' "' + r.why + '"' + (r.after ? ' -> ' + r.after : '')).join('; ') + '\n\n' : '') +
+      'Moves you can make: ' + JSON.stringify(moves) + '\n\n' +
+      (tick
+        ? 'The game is real time. Answer with a short plan: 1 to ' + PLAN.steps + ' moves, each held for ms milliseconds (' + PICK.min + ' to ' + PICK.max + ', at most ' + PLAN.total + ' in all), then the game pauses for your next plan. A move holds until the next one. Use a plan for things that need timing (run, then jump, then steer).\n' +
+          'Answer with JSON only: {"plan": [{"move": <one of the moves>, "ms": <number>}, ...], "why": "<what you are doing, at most 10 words, for the watcher>"}'
+        : 'Answer with JSON only: {"plan": [{"move": <one of the moves>}], "why": "<what you are doing, at most 10 words, for the watcher>"}');
+    const t0 = Date.now(), r = await ST.cap.sample.json(prompt, { modelTier: MODELS[ctx.model].tier, cache: false }), think = Date.now() - t0;
+    let raw = r && Array.isArray(r.plan) ? r.plan : r && r.move !== undefined ? [{ move: r.move, ms: r.ms }] : [];
+    if (!tick) raw = raw.slice(0, 1);
+    const plan = [], asked = []; let total = 0, off = 0;
+    for (const x of raw.slice(0, PLAN.steps)) {
+      let move = x && x.move; if (typeof move === 'string') { try { move = JSON.parse(move); } catch (e) {} }
+      const ok = legal.find((l) => Core.same(l, move)) || (move && T.allowed(seat, move) ? move : null); if (!ok) { off++; asked.push(move); continue; } // a game may allow moves it can't list (a typed word)
+      const ms = Math.max(PICK.min, Math.min(PICK.max, +(x && x.ms) || PICK.usual));
+      if (tick && total + ms > PLAN.total && plan.length) break;
+      plan.push(tick ? { move: ok, ms } : { move: ok }); total += ms;
+    }
+    if (!plan.length) plan.push(tick ? { move: moves[0], ms: PICK.usual } : { move: legal[0] });
+    return { plan, why: String((r && r.why) || '').slice(0, 120) || '…', off, asked, think };
+  }
+
+  async function report(log) {
+    const rounds = log.rounds.map((r, i) => 'Round ' + (i + 1) + ': ' + r + (log.ends[i] ? '\nWhat you saw just before:\n' + log.ends[i] : '')).join('\n\n');
+    const moves = log.steps.slice(-40).map((s) => s.round + '.' + s.at + ' ' + s.plan.map((x) => JSON.stringify(x.move) + (x.ms ? ' ' + x.ms + 'ms' : '')).join(', ') + ' "' + s.why + '"').join('\n');
+    const think = log.steps.length ? Math.round(log.steps.reduce((a, s) => a + (s.think || 0), 0) / log.steps.length) : 0;
+    const prompt = 'You just played the browser game "' + T.game.name + '" yourself (' + MODELS[log.model].label.toLowerCase() + ' model), ' + log.rounds.length + ' round(s), while its owner watched. ' +
+      'He makes this game for fun and wants your honest observations as a player.\n\nHow you were told to play:\n' + log.coach +
+      (log.memory ? '\n\nWhat you noted last time:\n' + log.memory : '') +
+      '\n\nHow the rounds ended:\n' + (rounds || '(stopped early)') +
+      '\n\nWhat the game told you about itself (last look):\n' + log.lastLook + '\n\nYour plans (round.time moves "why"), most recent 40:\n' + moves +
+      '\n\nYou took about ' + think + ' ms to think each time.' + (log.off ? ' ' + log.off + ' of your moves were not allowed and were dropped.' : '') +
+      '\n\nWrite a short report in plain words, no code: what you tried, what ended each round and why (look at the pictures and the round endings: be exact about the cause), what felt good or confusing, anything that looked like a bug, how it went compared with last time if you know, and one or two ideas. About 140 words.';
+    const r = await ST.cap.sample(prompt, { modelTier: MODELS[log.model].tier, cache: false });
+    return (r && r.text) || '';
+  }
+
+  // Each run is kept in the page's store (plays/<id>, owner only) so Claude Code can read it later and help improve the play,
+  // the game and the system. Quietly skipped where there is no store.
+  const kept = { get: () => store.get('st.playsKept', []), add: (id) => store.set('st.playsKept', kept.get().concat(id).slice(-50)) };
+  async function keepRun(log, text, lineId) {
+    if (text) store.set('st.lastPlay.' + gid(), { report: text, rounds: log.rounds, at: Date.now() });
+    const db = ST.cap && ST.cap.db; if (!db) return;
+    if (lineId) kept.add(lineId);
+    const doc = { game: gid(), name: T.game.name, at: new Date().toISOString(), screen: typeof innerWidth === 'number' ? innerWidth + 'x' + innerHeight : '',
+      model: log.model, coach: log.coach, ownCoach: log.own, memory: log.memory || '',
+      rounds: log.rounds, stopped: log.stopped || '', off: log.off, steps: log.steps, ends: log.ends, lastLook: log.lastLook, report: text || '' };
+    let json = JSON.stringify(doc);
+    for (let i = 0; json.length > 250000 && i < 6; i++) { doc.steps = doc.steps.map((s, j) => (j % 2 ? { ...s, look: undefined } : s)).slice(-Math.floor(doc.steps.length * 0.7)); json = JSON.stringify(doc); }
+    try { await db.doc('plays/' + Date.now().toString(36)).set(JSON.parse(json)); ST.say('Saved this run for Claude Code: ask it what Claude noticed.', false, 'table'); } catch (e) {}
+  }
+  // A run from before runs were kept lives only in this browser's chat: send its summary and report along once.
+  (async () => {
+    if (typeof localStorage === 'undefined') return;
+    for (let i = 0; i < 30 && !(ST.cap && ST.cap.db); i++) await wait(500);
+    const db = ST.cap && ST.cap.db; if (!db) return;
+    const lines = store.get('st.lines', []), done = kept.get();
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i]; if (!l || l.from !== 'table' || !/^Claude (\(\w+\) )?played /.test(l.text) || !l.id || done.includes(l.id)) continue;
+      const next = lines[i + 1], text = next && next.from === 'claude' ? next.text : '';
+      try { await db.doc('plays/' + l.id).set({ game: gid(), recovered: true, summary: l.text, report: text }); kept.add(l.id); } catch (e) { return; }
+    }
+  })();
+
+  function stop(why) { if (run) { run.stopped = why || 'stopped'; } }
+  const interrupt = (e) => { if (!run) return; if (e.type === 'keydown' && /^(Shift|Control|Alt|Meta|Tab|CapsLock|Fn|OS)$/.test(e.key)) return; stop('You took over'); };
+
+  async function play(opts) {
+    if (run || !sampleOk()) return;
+    const seat = mine(); if (seat < 0) return ST.say('There is no seat on this screen for Claude to play.');
+    for (let i = 0; i < 40 && T.loading; i++) await wait(100); // a 3, 2, 1 from closing the menu plays out first
+    if (T.over()) T.newGame();
+    const last = store.get('st.lastPlay.' + gid(), null);
+    const log = run = { steps: [], rounds: [], ends: [], off: 0, lastLook: '', stopped: null, model: MODELS[opts.model] ? opts.model : 'fast', coach: opts.coach || tipsOf(), own: !!opts.own,
+      memory: last && last.report ? String(last.report).slice(0, 1200) : '' };
+    ST.autoplay = true; ST.redraw && ST.redraw();
+    addEventListener('pointerdown', interrupt, true); addEventListener('keydown', interrupt, true);
+    const tick = T.rules.meta.clock === 'tick';
+    let round = 1, recent = [], lastEnd = null; const started = Date.now(); show('Claude is looking at the game…'); label(round);
+    if (tick && !T.paused) T.pause();
+    try {
+      while (!log.stopped) {
+        if (ST.menuOpen || ST.away || ST.remote) { log.stopped = 'Paused'; break; }
+        if (T.over()) {
+          const o = T.over(), ot = (T.observe(seat) || {}).t, text = (o.text || 'over') + (ot != null && !/\d s\b/.test(o.text || '') ? ' at ' + ot + ' s' : '');
+          const look = log.lastLook || picture(seat);
+          log.rounds.push(text); log.ends.push(look); lastEnd = { text, look };
+          show('Claude: ' + (o.text || 'Round over'));
+          await wait(2200); if (log.stopped) break;
+          if (round >= ROUNDS) break;
+          round++; label(round); recent = []; T.newGame(); if (tick) T.pause(); continue;
+        }
+        if (!T.legal(seat).length) { if (tick) { T.changedWhilePaused = false; T.resume(); await wait(300); T.pause(); } else await wait(400); continue; } // waiting for someone else
+        log.lastLook = picture(seat);
+        let d;
+        try { d = await decide(seat, { coach: log.coach, own: log.own, memory: log.memory, lastEnd, recent, model: log.model }); }
+        catch (e) { log.stopped = e && e.code === 'rate_limited' ? 'Claude was asked too often just now (rate limit), so it stopped' : e && e.code === 'not_granted' ? 'Claude isn’t allowed to play on this page' : 'Claude couldn’t answer (' + ((e && (e.message || e.code)) || e) + ')'; break; }
+        if (log.stopped || ST.menuOpen) break;
+        log.off += d.off;
+        show('Claude: ' + d.why);
+        const at = (T.observe(seat) || {}).t;
+        if (tick) {
+          T.changedWhilePaused = false; T.pickup = null; T.resume();
+          for (const x of d.plan) { if (log.stopped || T.over()) break; T.send(seat, x.move); await wait(x.ms); }
+          if (!T.over() && !log.stopped) T.pause();
+        } else { T.send(seat, d.plan[0].move); await wait(500); }
+        const after = T.over() ? 'round over' : '';
+        const step = { round, at: at != null ? at : Math.round((Date.now() - started) / 100) / 10, plan: d.plan, why: d.why, after, think: d.think };
+        if (d.off) step.asked = d.asked;
+        if (log.steps.length % 6 === 0) step.look = log.lastLook; // now and then, what it saw, for whoever studies the run later
+        log.steps.push(step); recent = recent.concat(step).slice(-3);
+      }
+    } finally {
+      removeEventListener('pointerdown', interrupt, true); removeEventListener('keydown', interrupt, true);
+      ST.autoplay = false; run = null; label(0);
+      if (tick && !T.over()) { T.pause(); T.changedWhilePaused = true; T.pickup = (log.stopped === 'You took over' ? 'Your turn. ' : '') + 'Tap to go on (3, 2, 1)'; }
+      ST.redraw && ST.redraw();
+    }
+    show(log.stopped && log.stopped !== 'You took over' && log.stopped !== 'Paused' ? log.stopped + '.' : 'Claude is writing up what it noticed…');
+    if (!log.steps.length) { setTimeout(() => show(''), 3000); return; }
+    let text = '';
+    try { text = await report(log); } catch (e) { text = ''; }
+    show('');
+    const moves = log.steps.reduce((a, s) => a + s.plan.length, 0);
+    const line = ST.say('Claude (' + MODELS[log.model].label.toLowerCase() + ') played ' + log.rounds.length + ' round' + (log.rounds.length === 1 ? '' : 's') + (log.rounds.length ? ' (' + log.rounds.join('; ') + ')' : '') + ', ' + moves + ' moves in ' + log.steps.length + ' plans' + (log.off ? ', ' + log.off + ' not allowed and dropped' : '') + '.', false, 'table');
+    if (text) ST.say(text, false, 'claude');
+    else ST.say('Claude couldn’t write its report this time.', false, 'table');
+    keepRun(log, text, line && line.id);
+    if (log.stopped !== 'You took over') ST.openMenu && ST.openMenu(); // a player who took over keeps playing: the report waits in the menu (its dot)
+  }
+
+  ST.menu.push({ label: 'Watch Claude play', sub: () => 'Claude plays ' + ROUNDS + ' rounds here, your way, then tells you what it noticed', when: () => sampleOk() && !ST.remote && !run && mine() >= 0,
+    run: () => { ST.holdPause = true; ST.close && ST.close(); setTimeout(setup, 0); } });
+  ST.watchClaude = (opts) => play(opts || {});
+});
+
+(function go() { if (typeof document === 'undefined') return ST.start(); if (document.readyState === 'complete') { const L = document.getElementById('loading'), t = document.getElementById('loading-text'); if (L && t) { L.classList.add('on'); t.textContent = 'Loading'; } setTimeout(() => { if (L && t) { L.classList.remove('on'); t.textContent = ''; } ST.start(); }, 50); } else addEventListener('load', go, { once: true }); })();</script>
 </body>
 </html>
